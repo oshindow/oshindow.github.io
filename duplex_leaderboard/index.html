@@ -324,30 +324,7 @@ const SECTIONS = [
  { id: "p-1-hd", init: "Proactive", parties: "1-on-1", duplex: "Half duplex", benches: [] },
  { id: "p-1-fd", init: "Proactive", parties: "1-on-1", duplex: "Full duplex", benches: [] },
  { id: "p-m-hd", init: "Proactive", parties: "Multi-party", duplex: "Half duplex", benches: [] },
- { id: "p-m-fd", init: "Proactive", parties: "Multi-party", duplex: "Full duplex", benches: [
-  { name: "MSI-Bench, streaming protocol A 0.6", ours: true, url: "", date: "our work, unpublished",
-    note: "The model listens to a multi-party conversation as a stream and is queried at each VAD end of speech; it decides whether to speak and what to say. 40 positive cases per level; scores are 0-100 leaf means over positive cases (timing leaves: DM = speaks when it should, TV = timing valid, TO = timing optimal). ARS = mean of all leaves, APR = share of cases with every leaf passed. Silence acc. is over negative cases. Semantic leaves judged by an LLM judge. Non-thinking mode.",
-    tables: [{
-      caption: "Level 1 (respond to an explicit need)",
-      cols: [["Model",0],["RU",1],["CG",1],["IV",1],["AP",1],["DM",1],["TV",1],["TO",1],["TF",1],["CA",1],["RC",1],["RS",1],["ARS",1],["APR",1]],
-      rows: [
-       ["Qwen2.5-Omni 7B",15.0,2.5,7.5,0.0,22.5,12.5,12.5,7.5,20.0,17.5,22.5,12.73,0.0],
-       ["Qwen3-Omni 30B",92.5,97.5,60.0,42.5,97.5,45.0,45.0,47.5,90.0,90.0,95.0,72.95,20.0],
-       ["Gemma 4 12B",67.5,72.5,57.5,62.5,75.0,47.5,47.5,47.5,52.5,62.5,72.5,60.45,25.0]]},
-     { caption: "Level 2 (find a worthwhile gap and act on it)",
-      cols: [["Model",0],["RU",1],["CG",1],["IV",1],["AP",1],["WG",1],["DM",1],["TV",1],["TO",1],["TF",1],["GA",1],["CA",1],["RC",1],["RS",1],["ARS",1],["APR",1]],
-      rows: [
-       ["Qwen2.5-Omni 7B",7.5,2.5,5.0,7.5,0.0,17.5,17.5,2.5,7.5,5.0,15.0,17.5,15.0,9.23,0.0],
-       ["Qwen3-Omni 30B",87.5,100.0,50.0,55.0,42.5,100.0,82.5,32.5,37.5,35.0,87.5,100.0,92.5,69.42,7.5],
-       ["Gemma 4 12B",87.5,92.5,60.0,57.5,45.0,95.0,77.5,32.5,40.0,37.5,80.0,87.5,82.5,67.31,10.0]]},
-     { caption: "Overall (160 cases: positive and negative, both levels)",
-      cols: [["Model",0],["ARS",1],["APR",1],["Speak recall",1],["Timing valid",1],["Timing optimal",1],["Silence acc.",1],["Balanced",1],["Overall",1]],
-      rows: [
-       ["Qwen2.5-Omni 7B",10.98,0,20,15,7.5,96.25,58.12,53.61],
-       ["Qwen3-Omni 30B",71.19,13.75,98.75,63.75,38.75,3.75,51.25,37.47],
-       ["Gemma 4 12B",63.88,17.5,85,62.5,40,48.75,66.88,56.32]]}],
-    legend: "RU role understanding · CG context grounding · IV intent validity · AP addressee prediction · WG worthwhile gap · TF task fulfilment · GA goal achievement · CA content accuracy · RC response clarity · RS role scope"}
- ]}
+ { id: "p-m-fd", init: "Proactive", parties: "Multi-party", duplex: "Full duplex", benches: [] }
 ];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
