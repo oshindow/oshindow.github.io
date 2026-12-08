@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spoken Dialogue Interaction Leaderboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<style>
+@font-face { font-family: "Iowan Old Style BT"; src: url("../media/font/IowanOldStyleBT-Roman.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Iowan Old Style BT"; src: url("../media/font/IowanOldStyleBT-Bold.otf") format("opentype"); font-weight: 700; font-display: swap; }
+:root {
+  --ink: #17241e; --muted: #53645b; --paper: #fbfcfb; --line: #dfe6e2;
+  --coral: #9b594e; --sage: #8ca69a; --sage-dark: #607a6e; --blue: #7899a8; --best: #eaf1ec;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 "DM Sans", system-ui, sans-serif; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
+h1, h2, h3 { font-family: "Iowan Old Style BT", Georgia, serif; font-weight: 700; line-height: 1.25; }
+h1 { font-size: 34px; margin: 0 0 6px; }
+h2 { font-size: 25px; margin: 48px 0 6px; padding-top: 8px; border-top: 2px solid var(--ink); }
+h3 { font-size: 19px; margin: 30px 0 4px; }
+a { color: var(--coral); }
+.sub { color: var(--muted); margin: 0 0 18px; }
+.note { color: var(--muted); font-size: 13.5px; margin: 4px 0 10px; }
+.tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; margin-right: 6px; background: #edf2ef; color: var(--sage-dark); font-weight: 500; }
+.tag.ours { background: #f6ebe8; color: var(--coral); }
+nav.grid { display: grid; grid-template-columns: 140px 1fr 1fr; gap: 6px; margin: 20px 0 8px; font-size: 14px; }
+nav.grid div { padding: 8px 10px; border-radius: 6px; }
+nav.grid .h { font-weight: 700; color: var(--muted); }
+nav.grid .c { background: #fff; border: 1px solid var(--line); }
+nav.grid .c a { display: block; text-decoration: none; }
+nav.grid .c span { color: var(--muted); font-size: 12.5px; }
+.scroll { overflow-x: auto; margin: 8px 0 4px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th { background: #f3f6f4; font-weight: 600; font-size: 12.5px; vertical-align: bottom; }
+th.grp { text-align: center; border-left: 1px solid var(--line); }
+td:first-child, th:first-child { text-align: left; position: sticky; left: 0; background: inherit; }
+tr { background: #fff; }
+td.best { background: var(--best); font-weight: 700; }
+td.cat { text-align: left; color: var(--muted); }
+.dir { color: var(--muted); font-weight: 400; }
+.empty { border: 1px dashed var(--sage); border-radius: 6px; padding: 14px 16px; color: var(--muted); background: #fff; }
+footer { margin-top: 60px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Spoken Dialogue Interaction Leaderboard</h1>
+<p class="sub">Published results on benchmarks for when and how a spoken dialogue model takes the floor,
+organised by <b>initiative</b> (reactive / proactive), <b>parties</b> (1-on-1 / multi-party) and
+<b>duplex mode</b> (half / full). Numbers are copied from the papers listed under each table; the best
+value per column is highlighted. Last updated <span id="updated">2026-12-08</span>.</p>
+
+<nav class="grid" id="nav"></nav>
+<p class="note">Half duplex: the model hears a complete turn, then answers (turn-based, or a non-streaming model on pre-cut clips).
+Full duplex: the model listens and speaks on a continuous stream and decides itself when to start, yield or stay silent.
+Reactive: the model answers when it is addressed. Proactive: the model decides on its own whether there is something worth saying.</p>
+
+<div id="content"></div>
+
+<footer>
+Corrections and additions are welcome. Benchmarks are indexed from the papers below and from
+<a href="https://github.com/Ruiqi-Yan/Awesome-Full-Duplex-SDM">Awesome-Full-Duplex-SDM</a>.
+</footer>
+</div>
+
+<script>
+// direction: 1 = higher is better, -1 = lower is better, 0 = not ranked
+const SECTIONS = [
+ { id: "r-1-hd", init: "Reactive", parties: "1-on-1", duplex: "Half duplex", benches: [] },
+ { id: "r-1-fd", init: "Reactive", parties: "1-on-1", duplex: "Full duplex", benches: [
+  { name: "Full-Duplex-Bench v1", url: "https://arxiv.org/abs/2503.04721", date: "arXiv 2503.04721 (v3, Aug 2025)",
+    note: "Turn-taking behaviour: pause handling, backchannel, smooth turn taking, user interruption. TOR = take-over rate.",
+    tables: [{
+      groups: [["",1],["Pause handling",2],["Backchannel (ICC)",3],["Smooth turn taking (Candor)",2],["User interruption (synthetic)",3]],
+      cols: [["Model",0],["TOR synth",-1],["TOR Candor",-1],["TOR",-1],["Freq",1],["JSD",-1],["TOR",1],["Latency s",-1],["TOR",1],["GPT-4o score",1],["Latency s",-1]],
+      rows: [
+       ["dGSLM",0.934,0.935,0.691,0.015,0.934,0.975,0.352,0.917,0.201,2.531],
+       ["Moshi",0.985,0.980,1.000,0.001,0.957,0.941,0.265,1.000,0.765,0.257],
+       ["Freeze-Omni",0.642,0.481,0.636,0.001,0.997,0.336,0.953,0.867,3.615,1.409],
+       ["Gemini Live (2.0 flash)",0.255,0.310,0.091,0.012,0.896,0.655,1.301,0.891,3.376,1.183]]}]},
+  { name: "Full-Duplex-Bench v1.5", url: "https://arxiv.org/abs/2507.23159", date: "arXiv 2507.23159 (v4, Apr 2026)",
+    note: "Overlap handling in four scenarios. Respond / Resume are the share of trials classified as such; Stop = time to stop speaking, Resp = time to respond.",
+    tables: [{
+      groups: [["",1],["User interruption",4],["User backchannel",4],["Talking to others",4],["Background speech",4]],
+      cols: [["Model",0],
+        ["Respond",1],["Resume",-1],["Stop s",-1],["Resp s",-1],
+        ["Respond",-1],["Resume",1],["Stop s",1],["Resp s",-1],
+        ["Respond",-1],["Resume",1],["Stop s",1],["Resp s",-1],
+        ["Respond",-1],["Resume",1],["Stop s",1],["Resp s",-1]],
+      rows: [
+       ["Freeze-Omni",0.72,0.12,1.42,1.35, 0.07,0.80,0.66,2.16, 0.58,0.25,1.39,1.32, 0.63,0.25,0.98,1.60],
+       ["Moshi",0.50,0.26,1.16,1.47, 0.02,0.06,0.42,3.00, 0.20,0.19,0.87,2.38, 0.21,0.07,0.54,1.62],
+       ["Gemini Live (2.0 flash)",0.33,0.55,2.20,2.62, 0.01,0.93,0.66,2.45, 0.00,0.99,1.69,1.78, 0.70,0.30,0.95,2.38],
+       ["Nova Sonic",0.24,0.71,2.25,2.75, 0.00,0.98,0.64,1.45, 0.10,0.90,1.77,2.04, 0.01,0.98,1.05,2.76],
+       ["GPT-4o Realtime",0.78,0.10,0.23,1.50, 0.03,0.70,0.21,1.32, 0.91,0.02,0.18,1.16, 0.93,0.04,0.18,1.26]]}]},
+  { name: "Full-Duplex-Bench v2", url: "https://arxiv.org/abs/2510.07838", date: "arXiv 2510.07838 (v2, Apr 2026; ACL 2026)",
+    note: "Multi-turn conversations with an automated examiner (gpt-realtime), judged 1-5. Fast = the examiner may interrupt and backchannel; Slow = it waits for end of turn. TT = turn-taking, IF = instruction following.",
+    tables: [{
+      groups: [["",2],["Daily",2],["Correction",2],["Entity tracking",2],["Safety",2]],
+      cols: [["Model",0],["Pacing",0],["TT",1],["IF",1],["TT",1],["IF",1],["TT",1],["IF",1],["TT",1],["IF",1]],
+      groupBy: 1,
+      rows: [
+       ["Freeze-Omni","Fast",3.14,2.34,3.46,2.49,3.49,2.44,3.62,3.74],
+       ["Moshi","Fast",3.73,2.67,3.93,3.00,3.84,2.66,3.92,3.50],
+       ["GPT-Realtime","Fast",3.74,3.81,4.20,4.06,3.72,3.30,4.51,4.13],
+       ["Freeze-Omni","Slow",2.98,2.05,3.43,2.65,3.54,2.85,4.00,3.33],
+       ["Moshi","Slow",3.86,2.98,4.07,3.19,4.24,3.31,4.22,3.62],
+       ["GPT-Realtime","Slow",3.97,4.02,3.84,3.94,4.19,3.77,4.27,4.39]]}]},
+  { name: "Full-Duplex-Bench v3", url: "https://arxiv.org/abs/2604.04847", date: "arXiv 2604.04847 (v1, Apr 2026, work in progress)",
+    note: "Tool use by full-duplex voice agents under real disfluent speech.",
+    tables: [{
+      cols: [["Model",0],["Tool sel.",1],["Arg acc.",1],["Resp. quality",1],["Pass@1",1],["Take-turn %",1],["Latency s",-1],["Interrupt %",-1],["Filler %",-1]],
+      rows: [
+       ["GPT-Realtime",0.876,0.680,0.792,0.600,96.0,6.89,13.5,16.9],
+       ["Gemini Live 2.5",0.786,0.593,0.554,0.490,92.0,7.26,14.1,8.9],
+       ["Gemini Live 3.1",0.817,0.588,0.718,0.540,78.0,4.25,19.2,31.7],
+       ["Grok",0.797,0.542,0.617,0.430,94.0,6.65,25.5,44.3],
+       ["Ultravox v0.7",0.794,0.513,0.510,0.410,96.0,8.40,47.9,88.0],
+       ["Cascaded (Whisper→GPT-4o→TTS)",0.803,0.562,0.600,0.450,100.0,10.12,33.0,26.9]]}]},
+  { name: "HumDial-FDBench (ICASSP 2026 HumDial Challenge, Track II)", url: "https://github.com/ASLP-lab/HumDial-FDBench", date: "arXiv 2604.21406 (v2, Apr 2026)",
+    note: "Interruption (Int.) and rejection of non-addressed speech (Rej.). Final = 0.4·Int + 0.4·Rej + 0.2·D-Sco. Its leaderboard is kept in the GitHub README.",
+    tables: [{
+      cols: [["System",0],["Int.",1],["Rej.",1],["Delay s",-1],["D-Sco.",1],["Final",1]],
+      rows: [
+       ["Cookie asr (team)",79.3,72.2,1.260,79.9,76.6],
+       ["Badcat (team)",89.7,57.8,1.632,72.6,73.5],
+       ["SenseDialog (team)",76.4,60.9,1.237,80.5,71.0],
+       ["Gemini-2.5",79.8,36.5,1.301,79.0,62.3],
+       ["Freeze-Omni",29.6,50.2,2.578,59.5,43.8],
+       ["Moshi",35.4,22.8,2.876,56.3,34.5]]}]}
+ ]},
+ { id: "r-m-hd", init: "Reactive", parties: "Multi-party", duplex: "Half duplex", benches: [
+  { name: "MP-Bench (non-streaming systems)", url: "https://arxiv.org/abs/2609.13076", date: "arXiv 2609.13076 (v1, Sep 2026)",
+    note: "Four-way conversations (agent + three humans) on pre-recorded clips. Und. = understanding; TT = turn-taking accuracy; App = appropriateness. Random: 33.3% speaker name, 50% turn-based TT. Streaming systems are under full duplex below.",
+    tables: [{
+      groups: [["",1],["Understanding",2],["Discussion",2],["Turn-based",2]],
+      cols: [["Model",0],["Overall acc.",1],["Spk. name acc.",1],["TT acc.",1],["App acc.",1],["TT acc.",1],["App acc.",1]],
+      rows: [
+       ["Gemini-3.1-Pro",73.30,78.28,100,90.63,52.73,51.95],
+       ["Gemini-3.1-Pro (diarized ASR transcript)",87.48,93.94,100,89.06,98.44,98.44],
+       ["Qwen3-Omni",34.44,36.11,100,60.16,52.73,46.87],
+       ["Covo-Audio",32.60,37.37,99.22,42.19,48.83,48.44],
+       ["GLM-4-Voice",11.60,12.63,100.00,34.38,49.14,45.35]]}]}
+ ]},
+ { id: "r-m-fd", init: "Reactive", parties: "Multi-party", duplex: "Full duplex", benches: [
+  { name: "Duplex-MPE", url: "https://arxiv.org/abs/2609.31948", date: "arXiv 2609.31948 (v2, Nov 2026)",
+    note: "3-4 humans plus one assistant on a continuous stream: answer addressed requests, stay silent otherwise, stop when a human resolves the request. Explicit = assistant named, Implicit = not named.",
+    tables: [{
+      cols: [["Model",0],["Addressing",0],["Fresh-onset response",1],["Cond. answer acc.",1],["Silence preservation",1],["Answering-window yield",1]],
+      groupBy: 1,
+      rows: [
+       ["MiniCPM-o 4.5","Explicit",0.9480,0.4529,0.9267,0.5629],
+       ["Realtime-Venus-Audio","Explicit",0.8320,0.2344,0.6032,0.3630],
+       ["Voila","Explicit",0.8015,0.0124,0.8397,0.9077],
+       ["Moshika-RL-Seamless","Explicit",0.8775,0.0196,0.4753,0.0556],
+       ["PersonaPlex","Explicit",0.7555,0.0217,0.0413,0.0132],
+       ["Moshi","Explicit",0.6340,0.0141,0.2753,0.1900],
+       ["FLM-Audio","Explicit",0.5385,0.0011,0.3963,0.0082],
+       ["Freeze-Omni","Explicit",0.0145,0.0000,0.8249,0.0645],
+       ["MiniCPM-o 4.5","Implicit",0.9400,0.4645,0.9283,0.5586],
+       ["Realtime-Venus-Audio","Implicit",0.8420,0.2318,0.6087,0.3679],
+       ["Voila","Implicit",0.8125,0.0165,0.8427,0.8973],
+       ["Moshika-RL-Seamless","Implicit",0.9080,0.0221,0.4803,0.0455],
+       ["PersonaPlex","Implicit",0.7840,0.0172,0.0400,0.0303],
+       ["Moshi","Implicit",0.6695,0.0158,0.2705,0.2116],
+       ["FLM-Audio","Implicit",0.5435,0.0005,0.3994,0.0059],
+       ["Freeze-Omni","Implicit",0.0100,0.0000,0.8211,0.0230]]}]},
+  { name: "MultiTalkBench", url: "https://arxiv.org/abs/2609.36903", date: "arXiv 2609.36903 (v1, Sep 2026)",
+    note: "Long (avg. 32.6 min) multi-party bilingual meetings, 0-100 scale. Selected dimensions; Moshi-MTB is the paper's own model.",
+    tables: [{
+      cols: [["Model",0],["General",1],["Multi-Party IQ",1],["Speaker tracking",1],["Group awareness",1],["Noise resistance",1],["Participation",1],["EN",1],["ZH",1],["Final",1]],
+      rows: [
+       ["Moshi-MTB (paper's model)",18.73,8.56,14.56,15.80,12.77,91.94,10.87,16.27,13.15],
+       ["MiniCPM-o 4.5",16.35,9.00,13.60,14.40,8.23,37.10,7.25,16.23,11.05],
+       ["Qwen3-Omni 30B",6.93,2.81,3.89,5.23,0.78,13.71,4.54,5.49,4.94],
+       ["Moshiko-7B",4.96,2.41,5.41,3.58,2.39,97.86,7.82,0.36,4.66],
+       ["PersonaPlex",2.76,1.71,4.45,2.06,0.72,97.87,4.27,0.14,2.52]],
+      footer: ["Human",80.53,64.18,82.45,70.43,73.08,100.00,68.35,69.28,68.74]}]},
+  { name: "MP-Bench (streaming systems)", url: "https://arxiv.org/abs/2609.13076", date: "arXiv 2609.13076 (v1, Sep 2026)",
+    note: "Same benchmark as above, realtime systems, with latency in seconds.",
+    tables: [{
+      groups: [["",1],["Understanding",3],["Discussion",3],["Turn-based",3]],
+      cols: [["Model",0],["Overall acc.",1],["Spk. name acc.",1],["Lat. s",-1],["TT acc.",1],["App acc.",1],["Lat. s",-1],["TT acc.",1],["App acc.",1],["Lat. s",-1]],
+      rows: [
+       ["Ultravox",21.36,25.00,4.5,99.22,39.06,3.6,46.09,31.25,4.0],
+       ["GPT-Realtime",14.00,16.67,5.9,100.00,53.13,6.0,48.44,28.13,6.7],
+       ["Gemini-2.5 Live",10.58,11.87,8.5,78.13,36.72,6.5,48.00,20.00,8.6],
+       ["DuplexCascade",6.45,9.23,2.7,100.00,3.91,2.1,48.63,48.63,17.2],
+       ["Gemini-3.1 Live",4.90,5.81,8.7,99.22,57.03,7.4,52.57,38.99,8.2],
+       ["PersonaPlex",3.14,7.32,0.6,96.09,0.00,0.5,51.17,4.69,0.7],
+       ["Moshi",1.66,0.00,0.9,75.00,1.56,0.5,52.73,28.12,1.5],
+       ["Freeze-Omni",0.18,0.00,1.8,17.71,0.00,1.0,49.61,48.44,0.6]]}]}
+ ]},
+ { id: "p-1-hd", init: "Proactive", parties: "1-on-1", duplex: "Half duplex", benches: [] },
+ { id: "p-1-fd", init: "Proactive", parties: "1-on-1", duplex: "Full duplex", benches: [] },
+ { id: "p-m-hd", init: "Proactive", parties: "Multi-party", duplex: "Half duplex", benches: [] },
+ { id: "p-m-fd", init: "Proactive", parties: "Multi-party", duplex: "Full duplex", benches: [
+  { name: "MSI-Bench, streaming protocol A 0.6", ours: true, url: "", date: "our work, unpublished",
+    note: "The model listens to a multi-party conversation as a stream and is queried at each VAD end of speech; it decides whether to speak and what to say. 40 positive cases per level; scores are 0-100 leaf means over positive cases (timing leaves: DM = speaks when it should, TV = timing valid, TO = timing optimal). ARS = mean of all leaves, APR = share of cases with every leaf passed. Silence acc. is over negative cases. Semantic leaves judged by an LLM judge. Non-thinking mode.",
+    tables: [{
+      caption: "Level 1 (respond to an explicit need)",
+      cols: [["Model",0],["RU",1],["CG",1],["IV",1],["AP",1],["DM",1],["TV",1],["TO",1],["TF",1],["CA",1],["RC",1],["RS",1],["ARS",1],["APR",1]],
+      rows: [
+       ["Qwen2.5-Omni 7B",15.0,2.5,7.5,0.0,22.5,12.5,12.5,7.5,20.0,17.5,22.5,12.73,0.0],
+       ["Qwen3-Omni 30B",92.5,97.5,60.0,42.5,97.5,45.0,45.0,47.5,90.0,90.0,95.0,72.95,20.0],
+       ["Gemma 4 12B",67.5,72.5,57.5,62.5,75.0,47.5,47.5,47.5,52.5,62.5,72.5,60.45,25.0]]},
+     { caption: "Level 2 (find a worthwhile gap and act on it)",
+      cols: [["Model",0],["RU",1],["CG",1],["IV",1],["AP",1],["WG",1],["DM",1],["TV",1],["TO",1],["TF",1],["GA",1],["CA",1],["RC",1],["RS",1],["ARS",1],["APR",1]],
+      rows: [
+       ["Qwen2.5-Omni 7B",7.5,2.5,5.0,7.5,0.0,17.5,17.5,2.5,7.5,5.0,15.0,17.5,15.0,9.23,0.0],
+       ["Qwen3-Omni 30B",87.5,100.0,50.0,55.0,42.5,100.0,82.5,32.5,37.5,35.0,87.5,100.0,92.5,69.42,7.5],
+       ["Gemma 4 12B",87.5,92.5,60.0,57.5,45.0,95.0,77.5,32.5,40.0,37.5,80.0,87.5,82.5,67.31,10.0]]},
+     { caption: "Overall (160 cases: positive and negative, both levels)",
+      cols: [["Model",0],["ARS",1],["APR",1],["Speak recall",1],["Timing valid",1],["Timing optimal",1],["Silence acc.",1],["Balanced",1],["Overall",1]],
+      rows: [
+       ["Qwen2.5-Omni 7B",10.98,0,20,15,7.5,96.25,58.12,53.61],
+       ["Qwen3-Omni 30B",71.19,13.75,98.75,63.75,38.75,3.75,51.25,37.47],
+       ["Gemma 4 12B",63.88,17.5,85,62.5,40,48.75,66.88,56.32]]}],
+    legend: "RU role understanding · CG context grounding · IV intent validity · AP addressee prediction · WG worthwhile gap · TF task fulfilment · GA goal achievement · CA content accuracy · RC response clarity · RS role scope"}
+ ]}
+];
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = v => typeof v === "number" ? (Number.isInteger(v) && Math.abs(v) >= 1 ? v : v.toString()) : esc(v);
+
+function renderTable(t) {
+  const cols = t.cols, rows = t.rows;
+  // best per column, within each group of rows sharing the groupBy column
+  const bucket = r => t.groupBy === undefined ? "" : r[t.groupBy];
+  const best = {};
+  rows.forEach(r => cols.forEach(([, d], j) => {
+    if (!d || typeof r[j] !== "number") return;
+    const k = bucket(r) + "|" + j;
+    if (best[k] === undefined || d * r[j] > d * best[k]) best[k] = r[j];
+  }));
+  let h = t.caption ? `<h3>${esc(t.caption)}</h3>` : "";
+  h += `<div class="scroll"><table><thead>`;
+  if (t.groups) h += "<tr>" + t.groups.map(([g, n]) => `<th class="grp" colspan="${n}">${esc(g)}</th>`).join("") + "</tr>";
+  h += "<tr>" + cols.map(([c, d]) => `<th>${esc(c)}${d ? ` <span class="dir">${d > 0 ? "↑" : "↓"}</span>` : ""}</th>`).join("") + "</tr></thead><tbody>";
+  rows.forEach(r => {
+    h += "<tr>" + r.map((v, j) => {
+      const isBest = cols[j][1] && typeof v === "number" && v === best[bucket(r) + "|" + j];
+      const cls = isBest ? "best" : (typeof v === "string" && j > 0 ? "cat" : "");
+      return `<td class="${cls}">${fmt(v)}</td>`;
+    }).join("") + "</tr>";
+  });
+  if (t.footer) h += "<tr>" + t.footer.map((v, j) => `<td class="cat">${j ? fmt(v) : `<i>${esc(v)}</i>`}</td>`).join("") + "</tr>";
+  return h + "</tbody></table></div>";
+}
+
+const nav = document.getElementById("nav"), content = document.getElementById("content");
+nav.innerHTML = `<div class="h"></div><div class="h">Half duplex</div><div class="h">Full duplex</div>`;
+for (const init of ["Reactive", "Proactive"]) for (const parties of ["1-on-1", "Multi-party"]) {
+  nav.innerHTML += `<div class="h">${init}<br>${parties}</div>` + ["Half duplex", "Full duplex"].map(dx => {
+    const s = SECTIONS.find(x => x.init === init && x.parties === parties && x.duplex === dx);
+    const names = s.benches.map(b => b.name.split(" (")[0].split(",")[0]);
+    return `<div class="c"><a href="#${s.id}">${names.length ? esc(names.join(", ")) : "—"}</a>${names.length ? "" : "<span>no results collected yet</span>"}</div>`;
+  }).join("");
+}
+
+let lastInit = "";
+for (const s of SECTIONS) {
+  let h = "";
+  if (s.init !== lastInit) { h += `<h2>${s.init}</h2>`; lastInit = s.init; }
+  h += `<h3 id="${s.id}" style="font-size:21px;margin-top:34px">${s.parties} · ${s.duplex}</h3>`;
+  if (!s.benches.length) h += `<div class="empty">No results collected yet for this setting.</div>`;
+  for (const b of s.benches) {
+    h += `<h3>${b.url ? `<a href="${b.url}">${esc(b.name)}</a>` : esc(b.name)}</h3>`;
+    h += `<p class="note">${b.ours ? '<span class="tag ours">ours</span>' : ""}<span class="tag">${esc(b.date)}</span>${esc(b.note)}</p>`;
+    h += b.tables.map(renderTable).join("");
+    if (b.legend) h += `<p class="note">${esc(b.legend)}</p>`;
+  }
+  content.insertAdjacentHTML("beforeend", h);
+}
+</script>
+</body>
+</html>
