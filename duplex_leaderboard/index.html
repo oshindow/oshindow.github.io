@@ -518,7 +518,7 @@ for (const x of BOARDS) {
   else x.label = x.short;
   x.id = x.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
-nav.innerHTML = BOARDS.map(x => `<button data-id="${x.id}"><b>${esc(x.label)}</b><span>${x.s.init} · ${x.s.parties} · ${ABBR[x.s.duplex]}</span></button>`).join("");
+nav.innerHTML = BOARDS.map(x => `<button data-id="${x.id}"><b>${esc(x.short)}</b><span>${x.s.init} · ${x.s.parties} · ${ABBR[x.s.duplex]}</span></button>`).join("");
 const missing = SECTIONS.filter(s => !s.benches.length).map(s => `${s.init} · ${s.parties} · ${ABBR[s.duplex]}`);
 document.getElementById("missing").textContent = missing.length ? "No data yet: " + missing.join("; ") + "." : "";
 
