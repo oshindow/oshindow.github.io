@@ -41,7 +41,8 @@ th, td { padding: 5px 7px; border-bottom: 1px solid var(--line); text-align: rig
 th { background: #f3f6f4; font-weight: 600; font-size: 12px; vertical-align: bottom; white-space: normal; }
 .scroll::-webkit-scrollbar { display: none; }
 th.grp { text-align: center; border-left: 1px solid var(--line); }
-td:first-child, th:first-child { text-align: left; position: sticky; left: 0; background: inherit; }
+td.rk, th.rk { text-align: right; color: var(--muted); width: 1%; padding-right: 4px; }
+td:nth-child(2), th:nth-child(2) { text-align: left; }
 tr { background: #fff; }
 td.best { background: var(--best); font-weight: 700; }
 td.cat { text-align: left; color: var(--muted); }
@@ -54,9 +55,9 @@ td.cat { text-align: left; color: var(--muted); }
 th.sortable { cursor: pointer; }
 th.sortable:hover { background: #e8eeea; }
 th.sorted { background: #e1e9e4; }
-tr.later td:first-child { padding-left: 18px; }
+tr.later td:nth-child(2) { padding-left: 18px; }
 td.src { font-size: 12px; white-space: normal; min-width: 150px; }
-td:first-child { white-space: normal; min-width: 130px; }
+td:nth-child(2) { white-space: normal; min-width: 130px; }
 td.conf { background: #fbeee9; }
 td.best.conf { background: linear-gradient(90deg, var(--best) 50%, #fbeee9 50%); }
 .warn { color: var(--coral); font-size: 11px; margin-left: 2px; }
@@ -469,11 +470,13 @@ function renderTable(t, b, sk) {
     (t.groupBy !== undefined && score ? `<span class="hint">sorted within each ${esc(cols[t.groupBy][0].toLowerCase())}</span>` : "") +
     (rankCol ? `<span class="hint">mean of the row's rank on each metric it reports; rows that report few metrics can rank high</span>` : "") + `</div>`;
   h += `<div class="scroll"><table><thead>`;
-  if (t.groups) h += "<tr>" + t.groups.map(([g, n]) => `<th class="grp" colspan="${n}">${esc(g)}</th>`).join("") + (rankCol ? "<th class=\"grp\"></th>" : "") + "</tr>";
-  h += "<tr>" + cols.map(([c, d], j) => `<th${numCols.includes(j) ? ` class="sortable${st.col === j ? " sorted" : ""}" data-j="${j}"` : ""}>${esc(c)}${d ? ` <span class="dir">${d > 0 ? "↑" : "↓"}</span>` : ""}${st.col === j ? (st.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") +
+  if (t.groups) h += "<tr><th></th>" + t.groups.map(([g, n]) => `<th class="grp" colspan="${n}">${esc(g)}</th>`).join("") + (rankCol ? "<th class=\"grp\"></th>" : "") + "</tr>";
+  h += "<tr><th class=\"rk\">#</th>" + cols.map(([c, d], j) => `<th${numCols.includes(j) ? ` class="sortable${st.col === j ? " sorted" : ""}" data-j="${j}"` : ""}>${esc(c)}${d ? ` <span class="dir">${d > 0 ? "↑" : "↓"}</span>` : ""}${st.col === j ? (st.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") +
     (rankCol ? `<th class="sorted">Avg rank <span class="dir">↓</span>${st.dir > 0 ? " ▲" : " ▼"}</th>` : "") + "</tr></thead><tbody>";
+  const pos = {};
   order.forEach(i => { const r = rows[i];
-    h += `<tr class="${r.s === "orig" ? "" : "later"}">`;
+    pos[bucket(r)] = (pos[bucket(r)] || 0) + 1;
+    h += `<tr class="${r.s === "orig" ? "" : "later"}"><td class="rk">${pos[bucket(r)]}</td>`;
     for (let j = 0; j < nData; j++) {
       const v = cell(r, j);
       if (j === 0) {
@@ -494,7 +497,7 @@ function renderTable(t, b, sk) {
     if (rankCol) h += `<td>${fmt(score[i])}</td>`;
     h += "</tr>";
   });
-  if (t.footer) h += "<tr>" + t.footer.map((v, j) => `<td class="cat">${j ? fmt(v) : `<i>${esc(v)}</i>`}</td>`).join("") + (rankCol ? "<td></td>" : "") + "</tr>";
+  if (t.footer) h += "<tr><td class=\"rk\"></td>" + t.footer.map((v, j) => `<td class="cat">${j ? fmt(v) : `<i>${esc(v)}</i>`}</td>`).join("") + (rankCol ? "<td></td>" : "") + "</tr>";
   h += "</tbody></table></div>";
   if (conflictList.length) h += `<details class="conflicts"><summary>⚠ ${conflictList.length} conflicting values: the same model is reported with different numbers in different papers</summary><ul>${conflictList.map(x => `<li>${x}</li>`).join("")}</ul></details>`;
   return h;
