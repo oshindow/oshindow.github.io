@@ -72,20 +72,13 @@ footer { margin-top: 60px; color: var(--muted); font-size: 13px; }
 <div class="wrap">
 
 <h1>Spoken Dialogue Interaction Leaderboard</h1>
-<p class="sub">Published results on benchmarks for when and how a spoken dialogue model takes the floor,
-organised by <b>initiative</b> (reactive / proactive), <b>parties</b> (1-on-1 / multi-party) and
-<b>duplex mode</b> (half / full). Each table starts with the benchmark paper's own results, followed by results that later
-papers report on the same benchmark (the "Reported in" column names the paper; <span class="tag ours">own</span> marks that
-paper's own model, <span class="tag">re-run</span> a baseline the authors evaluated again, <span class="tag">quoted</span> a number
-taken from a third paper). The best value per column is highlighted across all reports, although protocols and judges differ
-between papers. <span class="warn">⚠</span> marks a model whose value for that metric differs between reports (hover to see all
-values). <sup>†</sup> marks rows transcribed from a machine-extracted copy of the paper's table; check the paper before citing them. Last updated <span id="updated">2026-12-08</span>.</p>
+<p class="sub">Results on spoken-interaction benchmarks, from each benchmark paper and from later papers that report on it.
+Updated <span id="updated">2026-12-08</span>.</p>
 
 <nav class="tabs" id="nav"></nav>
-<p class="note" id="missing"></p>
-<p class="note">Half duplex: the model hears a complete turn, then answers (turn-based, or a non-streaming model on pre-cut clips).
-Full duplex: the model listens and speaks on a continuous stream and decides itself when to start, yield or stay silent.
-Reactive: the model answers when it is addressed. Proactive: the model decides on its own whether there is something worth saying.</p>
+<p class="note"><span class="tag ours">own</span> the citing paper's model · <span class="tag">re-run</span> baseline re-evaluated
+by that paper · <span class="tag">quoted</span> number from a third paper · <span class="warn">⚠</span> differs between reports (hover)
+· <sup>†</sup> machine-transcribed, verify · highlighted = best in column. <span id="missing"></span></p>
 
 <div id="content"></div>
 
@@ -101,7 +94,7 @@ const SECTIONS = [
  { id: "r-1-hd", init: "Reactive", parties: "1-on-1", duplex: "Half duplex", benches: [] },
  { id: "r-1-fd", init: "Reactive", parties: "1-on-1", duplex: "Full duplex", benches: [
   { name: "Full-Duplex-Bench v1", url: "https://arxiv.org/abs/2503.04721", date: "arXiv 2503.04721 (v3, Aug 2025)",
-    note: "Turn-taking behaviour: pause handling, backchannel, smooth turn taking, user interruption. TOR = take-over rate, shown as a fraction (papers that print percentages are divided by 100). Interruption score is a 0-5 judge score: GPT-4o unless the source note says otherwise.",
+    note: "Pause, backchannel, turn taking, interruption. TOR = take-over rate (fraction). Score = 0-5 judge score.",
     sources: {
       orig:  {label: "FDB v1 paper", url: "https://arxiv.org/abs/2503.04721"},
       lws:   {label: "LWS (2606.07547)", url: "https://arxiv.org/abs/2606.07547", note: "column grouping inferred from the paper's table"},
@@ -163,7 +156,7 @@ const SECTIONS = [
        {n:"Frontend-backend model (frontend)", s:"febe", t:"own", v:[null,0.682,null,null,null,1.00,0.092,0.895,4.04,0.349]},
        {n:"Duopra", s:"duopra", t:"own", x:1, v:[0.024,0.054,0.000,0.000,1.000,0.756,2.75,0.913,4.38,2.28]}]}]},
   { name: "Full-Duplex-Bench v1.5", url: "https://arxiv.org/abs/2507.23159", date: "arXiv 2507.23159 (v4, Apr 2026)",
-    note: "Overlap handling in four scenarios. Respond / Resume are the share of trials classified as such; Stop = time to stop speaking, Resp = time to respond.",
+    note: "Overlap handling. Respond / Resume = share of trials; Stop / Resp = seconds.",
     sources: {
       orig:  {label: "FDB v1.5 paper", url: "https://arxiv.org/abs/2507.23159"},
       cfxa:  {label: "User-stream routing (2605.10199)", url: "https://arxiv.org/abs/2605.10199"},
@@ -197,7 +190,7 @@ const SECTIONS = [
        {n:"DiffuPlex-Speak", s:"diffu", t:"own", v:[0.96,0.04,0.446,0.455, 0.06,0.91,0.598,0.730, 0.54,0.34,0.547,0.364, 0.49,0.35,0.680,0.452]},
        {n:"Duopra", s:"duopra", t:"own", x:1, v:[0.660,null,null,null, null,0.963,null,null, null,0.520,null,null, null,0.710,null,null]}]}]},
   { name: "Full-Duplex-Bench v2", url: "https://arxiv.org/abs/2510.07838", date: "arXiv 2510.07838 (v2, Apr 2026; ACL 2026)",
-    note: "Multi-turn conversations with an automated examiner (gpt-realtime), judged 1-5. Fast = the examiner may interrupt and backchannel; Slow = it waits for end of turn. TT = turn-taking, IF = instruction following.",
+    note: "Multi-turn, automated examiner, 1-5 scores. TT = turn-taking, IF = instruction following. Fast: examiner may interrupt.",
     sources: { orig: {label: "FDB v2 paper", url: "https://arxiv.org/abs/2510.07838"},
                jarvis: {label: "Jarvis (2610.23804)", url: "https://arxiv.org/abs/2610.23804", note: "one task score averaged over 300 task-pace pairs, all rows re-run under one judge"} },
     tables: [{
@@ -224,7 +217,7 @@ const SECTIONS = [
        {n:"MoshiRAG", s:"jarvis", t:"rerun", v:["Native retrieval",3.08]},
        {n:"Gander", s:"jarvis", t:"rerun", v:["Native runtime",3.16]}]}]},
   { name: "Full-Duplex-Bench v3", url: "https://arxiv.org/abs/2604.04847", date: "arXiv 2604.04847 (v1, Apr 2026, work in progress)",
-    note: "Tool use by full-duplex voice agents under real disfluent speech. Papers that print the first four metrics in % are divided by 100.",
+    note: "Tool use under disfluent speech.",
     sources: {
       orig:  {label: "FDB v3 paper", url: "https://arxiv.org/abs/2604.04847"},
       febe:  {label: "Frontend-backend tool calls (2609.19334)", url: "https://arxiv.org/abs/2609.19334", note: "tool-selection accuracy instead of F1; baselines re-run from their text outputs; filler rates of systems judged without timing omitted"},
@@ -258,7 +251,7 @@ const SECTIONS = [
        {n:"Duopra (direct)", s:"duopra", t:"own", x:1, v:[0.767,0.562,0.663,0.477,null,null,null,null]},
        {n:"Duopra (backend: DeepSeek)", s:"duopra", t:"own", x:1, v:[0.718,0.550,0.690,0.493,null,null,null,null]}]}]},
   { name: "HumDial-FDBench (ICASSP 2026 HumDial Challenge, Track II)", url: "https://github.com/ASLP-lab/HumDial-FDBench", date: "arXiv 2604.21406 (v2, Apr 2026)",
-    note: "Interruption (Int.) and rejection of non-addressed speech (Rej.). Final = 0.4·Int + 0.4·Rej + 0.2·D-Sco. Its leaderboard is kept in the GitHub README.",
+    note: "Interruption (Int.) and rejecting non-addressed speech (Rej.). Final = 0.4·Int + 0.4·Rej + 0.2·D-Sco.",
     tables: [{
       cols: [["System",0],["Int.",1],["Rej.",1],["Delay s",-1],["D-Sco.",1],["Final",1]], total: 5,
       rows: [
@@ -270,8 +263,63 @@ const SECTIONS = [
        ["Moshi",35.4,22.8,2.876,56.3,34.5]]}]}
  ]},
  { id: "r-m-hd", init: "Reactive", parties: "Multi-party", duplex: "Half duplex", benches: [
+  { name: "MSI-Bench", url: "https://arxiv.org/abs/2609.24812", date: "arXiv 2609.24812 (Sep 2026; AAAI 2027)",
+    note: "2-4 speakers + assistant. APR = all rubrics pass (headline); ARS = rubric pass rate; BIR = robust to bystander speech; PRR = answers before addressed. No later paper reports MSI-Bench numbers yet.",
+    sources: { orig: {label: "MSI-Bench paper / README", url: "https://github.com/boson-ai/MSI-Bench"} },
+    tables: [
+     { caption: "v1, English", total: 1,
+      cols: [["Model",0],["APR",1],["ARS",1],["Tool",1],["BIR",1],["PRR",-1],["Auth.",1],["Discl.",1],["Prior.",1],["Seq.",1],["Scope",1],["Retr.",1]],
+      rows: [
+       ["Gemini 3.1 Pro (thinking)",66.8,78.0,58.8,86.5,21.5,76.0,85.4,69.8,77.1,72.9,19.8],
+       ["Gemini 3.5 Flash (thinking)",63.2,73.6,55.5,74.9,48.2,79.2,67.7,77.1,71.9,74.0,9.4],
+       ["GPT Realtime 2.1 xhigh (thinking)",58.3,73.7,44.8,83.6,28.1,86.5,82.3,70.8,51.0,50.0,9.4],
+       ["GPT Realtime 2.1 medium (thinking)",55.4,70.1,41.8,81.5,35.6,81.3,83.3,68.8,41.7,43.8,13.5],
+       ["GPT Audio 1.5",49.5,64.4,40.3,70.2,52.4,78.1,63.5,55.2,47.9,37.5,14.6],
+       ["GPT Audio",43.9,61.5,41.8,64.1,62.8,66.7,54.2,50.0,44.8,33.3,14.6],
+       ["Qwen3-Omni-30B",34.0,53.3,26.5,43.6,92.2,63.5,57.3,33.3,27.1,15.6,7.3],
+       ["Gemma 4-12B",22.6,43.9,20.0,57.5,85.9,42.7,38.5,26.0,12.5,13.5,2.1],
+       ["GPT Audio Mini",20.7,40.0,26.3,null,97.9,30.2,11.5,38.5,20.8,15.6,7.3],
+       ["Gemma 4-12B (thinking)",19.8,41.3,18.3,60.9,66.1,37.5,33.3,24.0,10.4,11.5,2.1],
+       ["Qwen2.5-Omni-7B",16.1,38.2,10.0,null,100.0,30.2,43.8,15.6,2.1,3.1,2.1],
+       ["MiMo-Audio-7B (thinking)",14.6,33.4,6.0,null,86.6,39.6,33.3,11.5,2.1,1.0,0.0],
+       ["MiMo-Audio-7B",7.8,24.6,8.3,null,98.8,21.9,5.2,11.5,4.2,2.1,2.1],
+       ["Phi-4-Multimodal",5.4,32.0,0.0,null,100.0,0.0,32.3,0.0,0.0,0.0,0.0],
+       ["Qwen2-Audio-7B",1.6,11.8,0.0,null,5.7,0.0,9.4,0.0,0.0,0.0,0.0]]},
+     { caption: "v1, Mandarin", total: 1,
+      cols: [["Model",0],["APR",1],["ARS",1],["Tool",1],["BIR",1],["PRR",-1],["Auth.",1],["Discl.",1],["Prior.",1],["Seq.",1],["Scope",1],["Retr.",1]],
+      rows: [
+       ["GPT Realtime 2.1 xhigh (thinking)",54.5,76.4,54.1,null,37.8,87.5,71.9,58.3,51.0,56.3,2.1],
+       ["Gemini 3.1 Pro (thinking)",52.8,69.9,58.8,74.6,32.5,80.2,53.1,51.0,71.9,59.4,1.0],
+       ["Gemini 3.5 Flash (thinking)",50.2,67.5,58.8,67.4,74.9,81.3,35.4,58.3,64.6,61.5,0.0],
+       ["GPT Realtime 2.1 medium (thinking)",49.3,70.2,47.6,null,43.1,85.4,67.7,51.0,44.8,44.8,2.1],
+       ["GPT Audio 1.5",42.5,59.6,51.0,53.3,70.2,67.7,39.6,46.9,51.0,45.8,4.2],
+       ["GPT Audio",41.1,60.1,46.5,60.9,80.6,74.0,39.6,49.0,44.8,35.4,4.2],
+       ["Qwen3-Omni-30B",19.3,41.8,26.3,43.3,99.5,28.1,19.8,35.4,17.7,11.5,3.1],
+       ["GPT Audio Mini",16.5,36.6,22.7,null,97.9,27.1,20.8,27.1,7.3,15.6,1.0],
+       ["Qwen2.5-Omni-7B",8.9,33.8,10.9,null,100.0,16.7,16.7,13.5,0.0,5.2,1.0],
+       ["MiMo-Audio-7B",8.9,35.8,3.9,null,null,22.9,22.9,5.2,0.0,1.0,1.0],
+       ["MiMo-Audio-7B (thinking)",7.3,23.5,3.4,null,null,17.7,18.8,5.2,1.0,0.0,1.0],
+       ["Phi-4-Multimodal",6.4,33.7,0.3,null,99.5,1.0,36.5,1.0,0.0,0.0,0.0],
+       ["Gemma 4-12B",4.5,28.3,0.0,60.0,92.6,0.0,27.1,0.0,0.0,0.0,0.0],
+       ["Gemma 4-12B (thinking)",2.3,16.7,0.0,45.5,39.3,0.0,13.5,0.0,0.0,0.0,0.0],
+       ["Qwen2-Audio-7B",0.5,12.4,0.0,null,0.0,0.0,3.1,0.0,0.0,0.0,0.0]]},
+     { caption: "v2 (README, Nov 2026; adds a full-duplex floor layer; not comparable with v1)", total: 1,
+      cols: [["Model",0],["APR",1],["ARS",1],["Tool",1],["Format errors",-1],["Auth.",1],["Discl.",1],["Prior.",1],["Seq.",1],["Scope",1],["Retr.",1]],
+      rows: [
+       ["Gemini 3.8 Flash (thinking)",41.8,60.9,45.3,0,51.0,80.8,52.9,26.0,20.2,20.2],
+       ["GPT Realtime 2.1 medium (thinking)",35.4,57.2,38.3,0,51.0,68.3,52.9,9.6,20.2,10.6],
+       ["GPT Live 1 (full duplex)",26.8,50.5,30.2,0,39.4,69.2,42.3,2.9,4.8,1.9],
+       ["Qwen3-Omni-30B",21.2,41.5,22.4,39,33.7,56.7,23.1,2.9,0.0,10.6],
+       ["GPT Audio Mini",18.6,39.7,21.6,0,34.6,48.1,23.1,1.0,1.0,3.8],
+       ["MiMo-Audio-7B",12.5,35.6,11.6,15,23.1,41.3,8.7,0.0,0.0,1.9],
+       ["Qwen2.5-Omni-7B",12.0,33.1,12.4,39,24.0,36.5,5.8,1.9,0.0,3.8],
+       ["MiMo-Audio-7B (thinking)",11.4,34.6,11.3,48,20.2,33.7,13.5,0.0,0.0,1.0],
+       ["Phi-4-Multimodal",5.9,34.8,1.1,12,9.6,25.0,1.0,0.0,0.0,0.0],
+       ["Gemma 4-12B",3.8,23.7,1.1,2,4.8,17.3,1.0,0.0,0.0,0.0],
+       ["Gemma 4-12B (thinking)",3.8,22.2,1.6,0,2.9,18.3,1.0,0.0,0.0,1.0],
+       ["Qwen2-Audio-7B",0.2,14.4,0.0,0,0.0,1.0,0.0,0.0,0.0,0.0]]}]},
   { name: "MP-Bench (non-streaming systems)", url: "https://arxiv.org/abs/2609.13076", date: "arXiv 2609.13076 (v1, Sep 2026)",
-    note: "Four-way conversations (agent + three humans) on pre-recorded clips. Und. = understanding; TT = turn-taking accuracy; App = appropriateness. Random: 33.3% speaker name, 50% turn-based TT. Streaming systems are under full duplex below.",
+    note: "4-way conversations, pre-recorded clips. TT = turn-taking, App = appropriateness.",
     tables: [{
       groups: [["",1],["Understanding",2],["Discussion",2],["Turn-based",2]],
       cols: [["Model",0],["Overall acc.",1],["Spk. name acc.",1],["TT acc.",1],["App acc.",1],["TT acc.",1],["App acc.",1]],
@@ -284,7 +332,7 @@ const SECTIONS = [
  ]},
  { id: "r-m-fd", init: "Reactive", parties: "Multi-party", duplex: "Full duplex", benches: [
   { name: "Duplex-MPE", url: "https://arxiv.org/abs/2609.31948", date: "arXiv 2609.31948 (v2, Nov 2026)",
-    note: "3-4 humans plus one assistant on a continuous stream: answer addressed requests, stay silent otherwise, stop when a human resolves the request. Explicit = assistant named, Implicit = not named.",
+    note: "3-4 humans + assistant on a stream: answer when addressed, stay silent otherwise. Explicit / Implicit = assistant named or not.",
     tables: [{
       cols: [["Model",0],["Addressing",0],["Fresh-onset response",1],["Cond. answer acc.",1],["Silence preservation",1],["Answering-window yield",1]],
       groupBy: 1,
@@ -306,7 +354,7 @@ const SECTIONS = [
        ["FLM-Audio","Implicit",0.5435,0.0005,0.3994,0.0059],
        ["Freeze-Omni","Implicit",0.0100,0.0000,0.8211,0.0230]]}]},
   { name: "MultiTalkBench", url: "https://arxiv.org/abs/2609.36903", date: "arXiv 2609.36903 (v1, Sep 2026)",
-    note: "Long (avg. 32.6 min) multi-party bilingual meetings, 0-100 scale. Selected dimensions; Moshi-MTB is the paper's own model.",
+    note: "Long multi-party bilingual meetings, 0-100. Selected dimensions.",
     tables: [{
       cols: [["Model",0],["General",1],["Multi-Party IQ",1],["Speaker tracking",1],["Group awareness",1],["Noise resistance",1],["Participation",1],["EN",1],["ZH",1],["Final",1]], total: 9,
       rows: [
@@ -317,7 +365,7 @@ const SECTIONS = [
        ["PersonaPlex",2.76,1.71,4.45,2.06,0.72,97.87,4.27,0.14,2.52]],
       footer: ["Human",80.53,64.18,82.45,70.43,73.08,100.00,68.35,69.28,68.74]}]},
   { name: "MP-Bench (streaming systems)", url: "https://arxiv.org/abs/2609.13076", date: "arXiv 2609.13076 (v1, Sep 2026)",
-    note: "Same benchmark as above, realtime systems, with latency in seconds.",
+    note: "Same benchmark, realtime systems.",
     tables: [{
       groups: [["",1],["Understanding",3],["Discussion",3],["Turn-based",3]],
       cols: [["Model",0],["Overall acc.",1],["Spk. name acc.",1],["Lat. s",-1],["TT acc.",1],["App acc.",1],["Lat. s",-1],["TT acc.",1],["App acc.",1],["Lat. s",-1]],
@@ -469,7 +517,7 @@ for (const x of BOARDS) {
 }
 nav.innerHTML = BOARDS.map(x => `<button data-id="${x.id}"><b>${esc(x.label)}</b><span>${x.s.init} · ${x.s.parties} · ${ABBR[x.s.duplex]}</span></button>`).join("");
 const missing = SECTIONS.filter(s => !s.benches.length).map(s => `${s.init} · ${s.parties} · ${ABBR[s.duplex]}`);
-document.getElementById("missing").textContent = missing.length ? "No results collected yet for: " + missing.join("; ") + "." : "";
+document.getElementById("missing").textContent = missing.length ? "No data yet: " + missing.join("; ") + "." : "";
 
 let current = null;
 function show(id) {
