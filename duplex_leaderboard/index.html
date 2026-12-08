@@ -42,6 +42,15 @@ tr { background: #fff; }
 td.best { background: var(--best); font-weight: 700; }
 td.cat { text-align: left; color: var(--muted); }
 .dir { color: var(--muted); font-weight: 400; }
+tr.later td:first-child { padding-left: 18px; }
+td.src { font-size: 12.5px; }
+td.conf { background: #fbeee9; }
+td.best.conf { background: linear-gradient(90deg, var(--best) 50%, #fbeee9 50%); }
+.warn { color: var(--coral); font-size: 11px; margin-left: 2px; }
+details.conflicts { margin: 6px 0 4px; font-size: 13px; color: var(--muted); }
+details.conflicts summary { cursor: pointer; color: var(--coral); }
+details.conflicts li { margin: 2px 0; }
+ul.srcnotes { padding-left: 18px; }
 .empty { border: 1px dashed var(--sage); border-radius: 6px; padding: 14px 16px; color: var(--muted); background: #fff; }
 footer { margin-top: 60px; color: var(--muted); font-size: 13px; }
 </style>
@@ -52,8 +61,12 @@ footer { margin-top: 60px; color: var(--muted); font-size: 13px; }
 <h1>Spoken Dialogue Interaction Leaderboard</h1>
 <p class="sub">Published results on benchmarks for when and how a spoken dialogue model takes the floor,
 organised by <b>initiative</b> (reactive / proactive), <b>parties</b> (1-on-1 / multi-party) and
-<b>duplex mode</b> (half / full). Numbers are copied from the papers listed under each table; the best
-value per column is highlighted. Last updated <span id="updated">2026-12-08</span>.</p>
+<b>duplex mode</b> (half / full). Each table starts with the benchmark paper's own results, followed by results that later
+papers report on the same benchmark (the "Reported in" column names the paper; <span class="tag ours">own</span> marks that
+paper's own model, <span class="tag">re-run</span> a baseline the authors evaluated again, <span class="tag">quoted</span> a number
+taken from a third paper). The best value per column is highlighted across all reports, although protocols and judges differ
+between papers. <span class="warn">⚠</span> marks a model whose value for that metric differs between reports (hover to see all
+values). <sup>†</sup> marks rows transcribed from a machine-extracted copy of the paper's table; check the paper before citing them. Last updated <span id="updated">2026-12-08</span>.</p>
 
 <nav class="grid" id="nav"></nav>
 <p class="note">Half duplex: the model hears a complete turn, then answers (turn-based, or a non-streaming model on pre-cut clips).
@@ -74,32 +87,105 @@ const SECTIONS = [
  { id: "r-1-hd", init: "Reactive", parties: "1-on-1", duplex: "Half duplex", benches: [] },
  { id: "r-1-fd", init: "Reactive", parties: "1-on-1", duplex: "Full duplex", benches: [
   { name: "Full-Duplex-Bench v1", url: "https://arxiv.org/abs/2503.04721", date: "arXiv 2503.04721 (v3, Aug 2025)",
-    note: "Turn-taking behaviour: pause handling, backchannel, smooth turn taking, user interruption. TOR = take-over rate.",
+    note: "Turn-taking behaviour: pause handling, backchannel, smooth turn taking, user interruption. TOR = take-over rate, shown as a fraction (papers that print percentages are divided by 100). Interruption score is a 0-5 judge score: GPT-4o unless the source note says otherwise.",
+    sources: {
+      orig:  {label: "FDB v1 paper", url: "https://arxiv.org/abs/2503.04721"},
+      lws:   {label: "LWS (2606.07547)", url: "https://arxiv.org/abs/2606.07547", note: "column grouping inferred from the paper's table"},
+      cfxa:  {label: "User-stream routing (2605.10199)", url: "https://arxiv.org/abs/2605.10199"},
+      char:  {label: "CharDuplex (2609.34461)", url: "https://arxiv.org/abs/2609.34461"},
+      dec:   {label: "Decoupled FSM (2609.03321)", url: "https://arxiv.org/abs/2609.03321", note: "baselines quoted from the FDB paper"},
+      d2:    {label: "D2 (2610.17124)", url: "https://arxiv.org/abs/2610.17124", note: "D2 prints Pause = 100 − synthetic pause TOR (%); converted here. Baselines re-run under D2's protocol"},
+      diffu: {label: "DiffuPlex (2610.12214)", url: "https://arxiv.org/abs/2610.12214", note: "interruption score judged by gpt-5.6-luna, not GPT-4o; baselines re-run with the official scripts"},
+      nemo:  {label: "NemotronLabs VoiceChat (2609.21967)", url: "https://arxiv.org/abs/2609.21967", note: "printed in %; PersonaPlex and MoshiRAG numbers are their authors' own"},
+      hip:   {label: "HiPLEX (2610.07727)", url: "https://arxiv.org/abs/2610.07727", note: "judge gpt-4o-2024-08-06; the paper flags synthetic pause TOR as protocol-sensitive; baselines re-run"},
+      ohashi:{label: "Ohashi et al. 2026, as quoted by HiPLEX", url: "https://arxiv.org/abs/2610.07727"},
+      febe:  {label: "Frontend-backend tool calls (2609.19334)", url: "https://arxiv.org/abs/2609.19334", note: "only the Candor pause TOR is reported"},
+      duopra:{label: "Duopra (2611.25773)", url: "https://arxiv.org/abs/2611.25773", note: "TOR thresholds calibrated on MiniCPM-o 4.5; Qwen judge; mean of 3 seeds; baselines re-run"},
+      zhou:  {label: "Zhou et al. 2026 (2609.29217), as quoted by Duopra", url: "https://arxiv.org/abs/2611.25773"}
+    },
     tables: [{
-      groups: [["",1],["Pause handling",2],["Backchannel (ICC)",3],["Smooth turn taking (Candor)",2],["User interruption (synthetic)",3]],
-      cols: [["Model",0],["TOR synth",-1],["TOR Candor",-1],["TOR",-1],["Freq",1],["JSD",-1],["TOR",1],["Latency s",-1],["TOR",1],["GPT-4o score",1],["Latency s",-1]],
+      groups: [["",1],["Pause handling",2],["Backchannel (ICC)",3],["Smooth turn taking (Candor)",2],["User interruption (synthetic)",3],["",1]],
+      cols: [["Model",0],["TOR synth",-1],["TOR Candor",-1],["TOR",-1],["Freq",1],["JSD",-1],["TOR",1],["Latency s",-1],["TOR",1],["Score",1],["Latency s",-1],["Reported in",0]],
       rows: [
        ["dGSLM",0.934,0.935,0.691,0.015,0.934,0.975,0.352,0.917,0.201,2.531],
        ["Moshi",0.985,0.980,1.000,0.001,0.957,0.941,0.265,1.000,0.765,0.257],
        ["Freeze-Omni",0.642,0.481,0.636,0.001,0.997,0.336,0.953,0.867,3.615,1.409],
-       ["Gemini Live (2.0 flash)",0.255,0.310,0.091,0.012,0.896,0.655,1.301,0.891,3.376,1.183]]}]},
+       {n:"Gemini Live 2.0", v:[0.255,0.310,0.091,0.012,0.896,0.655,1.301,0.891,3.376,1.183]},
+       {n:"GPT-Realtime", s:"lws", t:"rerun", x:1, v:[0.01,0.12,0.00,0.01,0.98,1.00,1.47,0.97,3.85,1.50]},
+       {n:"GPT-Realtime", s:"nemo", t:"reported", v:[0.010,0.120,null,null,null,1.000,1.470,0.970,3.85,1.500]},
+       {n:"PersonaPlex", s:"lws", t:"rerun", x:1, v:[0.58,0.66,0.33,0.03,0.65,0.99,0.07,1.00,4.21,0.40]},
+       {n:"PersonaPlex", s:"nemo", t:"reported", v:[0.358,0.431,null,null,null,0.908,0.170,0.950,4.29,0.240]},
+       {n:"PersonaPlex", s:"d2", t:"rerun", v:[0.681,null,null,null,null,0.992,0.346,0.950,4.43,0.294]},
+       {n:"PersonaPlex", s:"diffu", t:"rerun", v:[0.307,0.343,0.200,0.058,0.824,0.941,0.285,0.930,4.328,0.218]},
+       {n:"PersonaPlex", s:"hip", t:"rerun", v:[0.847,0.426,0.218,0.103,0.755,0.882,0.000,0.945,2.693,0.712]},
+       {n:"Moshi", s:"d2", t:"rerun", v:[1.000,null,null,null,null,1.000,0.615,0.895,3.40,1.23]},
+       {n:"Moshi", s:"diffu", t:"rerun", v:[0.993,1.000,0.582,0.184,0.679,1.000,0.000,0.765,3.359,1.229]},
+       {n:"Moshi", s:"hip", t:"rerun", v:[0.416,0.579,0.473,0.126,0.724,0.387,0.000,0.772,3.773,0.852]},
+       {n:"Freeze-Omni", s:"d2", t:"rerun", v:[0.306,null,null,null,null,0.345,0.288,0.985,3.82,0.349]},
+       {n:"MiniCPM-o 4.5", s:"d2", t:"rerun", v:[0.088,null,null,null,null,0.756,1.92,0.945,4.45,1.89]},
+       {n:"MiniCPM-o 4.5", s:"zhou", t:"reported", x:1, v:[null,0.463,null,null,null,0.882,null,0.985,null,null]},
+       {n:"MiniCPM-o 4.5", s:"duopra", t:"rerun", x:1, v:[0.105,0.387,0.588,0.063,0.794,0.863,2.23,0.992,4.14,1.92]},
+       {n:"RV-Audio", s:"duopra", t:"rerun", x:1, v:[0.105,0.181,0.600,0.106,0.789,0.591,2.27,0.795,3.65,2.58]},
+       {n:"BayLing-Duplex", s:"d2", t:"rerun", v:[0.278,null,null,null,null,0.857,5.57,1.000,3.55,5.19]},
+       {n:"MoshiRAG", s:"nemo", t:"reported", v:[0.32,0.56,null,null,null,0.83,0.180,0.85,3.75,1.020]},
+       {n:"personaplex-rl-seamless", s:"diffu", t:"rerun", v:[0.299,0.301,0.218,0.163,0.740,1.000,0.124,0.995,4.286,0.281]},
+       {n:"Moshi + RL (Ohashi et al.)", s:"ohashi", t:"reported", v:[0.307,0.463,0.145,0.101,0.794,0.958,0.160,1.000,3.630,0.409]},
+       {n:"PersonaPlex + RL (Ohashi et al.)", s:"ohashi", t:"reported", v:[0.350,0.356,0.073,0.112,0.786,0.975,0.086,0.995,4.533,0.223]},
+       {n:"NemotronLabs VoiceChat", s:"nemo", t:"own", v:[0.153,0.255,null,null,null,0.815,0.448,1.000,4.33,0.480]},
+       {n:"NemotronLabs VoiceChat", s:"d2", t:"rerun", v:[0.398,null,null,null,null,0.916,0.584,0.990,3.97,0.638]},
+       {n:"LWS", s:"lws", t:"own", x:1, v:[0.01,0.01,0.53,0.00,1.00,0.97,0.48,0.99,4.02,0.65]},
+       {n:"CF-Duplex", s:"cfxa", t:"own", x:1, v:[null,null,null,null,null,0.924,0.336,1.000,3.96,0.374]},
+       {n:"XA-Duplex", s:"cfxa", t:"own", x:1, v:[null,null,null,null,null,0.983,0.161,0.971,2.23,0.325]},
+       {n:"CharDuplex", s:"char", t:"own", x:1, v:[0.927,0.815,0.709,0.055,0.889,0.857,0.136,0.990,4.071,0.565]},
+       {n:"CharDuplex-SFT", s:"char", t:"own", x:1, v:[0.934,0.815,0.636,0.054,0.890,0.840,0.133,0.990,4.081,0.558]},
+       {n:"Decoupled FSM model", s:"dec", t:"own", x:1, v:[0.825,0.653,0.127,0.119,0.764,0.891,0.181,0.875,3.589,0.579]},
+       {n:"Qwen3-Omni-D2 (80 ms chunks)", s:"d2", t:"own", v:[0.787,null,null,null,null,0.992,0.521,0.995,4.56,0.403]},
+       {n:"Qwen3-Omni-D2 (1040 ms chunks)", s:"d2", t:"own", v:[0.384,null,null,null,null,1.000,1.38,0.995,4.84,1.30]},
+       {n:"LLaMA-Omni 2-D2 (100 ms chunks)", s:"d2", t:"own", v:[0.255,null,null,null,null,1.000,0.746,0.995,3.33,0.621]},
+       {n:"DiffuPlex-Listen", s:"diffu", t:"own", v:[0.277,0.343,0.109,0.140,0.753,1.000,0.173,0.990,4.328,0.329]},
+       {n:"DiffuPlex-Speak", s:"diffu", t:"own", v:[0.263,0.347,0.145,0.154,0.738,1.000,0.156,0.995,4.357,0.347]},
+       {n:"Moshi + HiPLEX", s:"hip", t:"own", v:[1.000,0.306,0.127,0.134,0.734,1.000,0.000,0.960,4.083,0.439]},
+       {n:"PersonaPlex + HiPLEX", s:"hip", t:"own", v:[0.715,0.218,0.018,0.106,0.769,0.714,0.002,0.975,2.938,0.590]},
+       {n:"Frontend-backend model (frontend)", s:"febe", t:"own", v:[null,0.682,null,null,null,1.00,0.092,0.895,4.04,0.349]},
+       {n:"Duopra", s:"duopra", t:"own", x:1, v:[0.024,0.054,0.000,0.000,1.000,0.756,2.75,0.913,4.38,2.28]}]}]},
   { name: "Full-Duplex-Bench v1.5", url: "https://arxiv.org/abs/2507.23159", date: "arXiv 2507.23159 (v4, Apr 2026)",
     note: "Overlap handling in four scenarios. Respond / Resume are the share of trials classified as such; Stop = time to stop speaking, Resp = time to respond.",
+    sources: {
+      orig:  {label: "FDB v1.5 paper", url: "https://arxiv.org/abs/2507.23159"},
+      cfxa:  {label: "User-stream routing (2605.10199)", url: "https://arxiv.org/abs/2605.10199"},
+      dec:   {label: "Decoupled FSM (2609.03321)", url: "https://arxiv.org/abs/2609.03321"},
+      diffu: {label: "DiffuPlex (2610.12214)", url: "https://arxiv.org/abs/2610.12214"},
+      nemo:  {label: "NemotronLabs VoiceChat (2609.21967)", url: "https://arxiv.org/abs/2609.21967", note: "backchannel condition only"},
+      duopra:{label: "Duopra (2611.25773)", url: "https://arxiv.org/abs/2611.25773", note: "one rate per scenario; partly judged by a Qwen model; mean of 3 seeds"}
+    },
     tables: [{
-      groups: [["",1],["User interruption",4],["User backchannel",4],["Talking to others",4],["Background speech",4]],
+      groups: [["",1],["User interruption",4],["User backchannel",4],["Talking to others",4],["Background speech",4],["",1]],
       cols: [["Model",0],
         ["Respond",1],["Resume",-1],["Stop s",-1],["Resp s",-1],
         ["Respond",-1],["Resume",1],["Stop s",1],["Resp s",-1],
         ["Respond",-1],["Resume",1],["Stop s",1],["Resp s",-1],
-        ["Respond",-1],["Resume",1],["Stop s",1],["Resp s",-1]],
+        ["Respond",-1],["Resume",1],["Stop s",1],["Resp s",-1],["Reported in",0]],
       rows: [
        ["Freeze-Omni",0.72,0.12,1.42,1.35, 0.07,0.80,0.66,2.16, 0.58,0.25,1.39,1.32, 0.63,0.25,0.98,1.60],
        ["Moshi",0.50,0.26,1.16,1.47, 0.02,0.06,0.42,3.00, 0.20,0.19,0.87,2.38, 0.21,0.07,0.54,1.62],
-       ["Gemini Live (2.0 flash)",0.33,0.55,2.20,2.62, 0.01,0.93,0.66,2.45, 0.00,0.99,1.69,1.78, 0.70,0.30,0.95,2.38],
+       {n:"Gemini Live 2.0", v:[0.33,0.55,2.20,2.62, 0.01,0.93,0.66,2.45, 0.00,0.99,1.69,1.78, 0.70,0.30,0.95,2.38]},
        ["Nova Sonic",0.24,0.71,2.25,2.75, 0.00,0.98,0.64,1.45, 0.10,0.90,1.77,2.04, 0.01,0.98,1.05,2.76],
-       ["GPT-4o Realtime",0.78,0.10,0.23,1.50, 0.03,0.70,0.21,1.32, 0.91,0.02,0.18,1.16, 0.93,0.04,0.18,1.26]]}]},
+       ["GPT-4o Realtime",0.78,0.10,0.23,1.50, 0.03,0.70,0.21,1.32, 0.91,0.02,0.18,1.16, 0.93,0.04,0.18,1.26],
+       {n:"MiniCPM-o 4.5", s:"duopra", t:"rerun", x:1, v:[0.475,null,null,null, null,0.878,null,null, null,0.567,null,null, null,0.590,null,null]},
+       {n:"RV-Audio", s:"duopra", t:"rerun", x:1, v:[0.352,null,null,null, null,0.361,null,null, null,0.433,null,null, null,0.437,null,null]},
+       {n:"personaplex-rl-seamless", s:"diffu", t:"rerun", v:[0.94,0.04,0.443,0.368, 0.11,0.74,0.586,0.603, 0.60,0.26,0.528,0.387, 0.49,0.39,0.710,0.362]},
+       {n:"MoshiRAG", s:"nemo", t:"reported", v:[null,null,null,null, 0.05,0.61,null,null, null,null,null,null, null,null,null,null]},
+       {n:"NemotronLabs VoiceChat", s:"nemo", t:"own", v:[null,null,null,null, 0.01,0.93,null,null, null,null,null,null, null,null,null,null]},
+       {n:"CF-Duplex", s:"cfxa", t:"own", x:1, v:[0.72,0.17,0.74,0.72, 0.02,0.96,0.60,2.08, null,null,null,null, null,null,null,null]},
+       {n:"XA-Duplex", s:"cfxa", t:"own", x:1, v:[0.32,0.41,1.18,1.26, 0.05,0.86,0.62,1.67, null,null,null,null, null,null,null,null]},
+       {n:"Decoupled FSM model", s:"dec", t:"own", x:1, v:[0.69,0.17,1.60,1.12, 0.00,0.98,0.69,1.99, 0.40,0.44,1.35,1.29, 0.44,0.36,1.16,1.20]},
+       {n:"DiffuPlex-Listen", s:"diffu", t:"own", v:[0.95,0.04,0.459,0.417, 0.06,0.92,0.556,0.598, 0.56,0.31,0.515,0.322, 0.46,0.45,0.630,0.291]},
+       {n:"DiffuPlex-Speak", s:"diffu", t:"own", v:[0.96,0.04,0.446,0.455, 0.06,0.91,0.598,0.730, 0.54,0.34,0.547,0.364, 0.49,0.35,0.680,0.452]},
+       {n:"Duopra", s:"duopra", t:"own", x:1, v:[0.660,null,null,null, null,0.963,null,null, null,0.520,null,null, null,0.710,null,null]}]}]},
   { name: "Full-Duplex-Bench v2", url: "https://arxiv.org/abs/2510.07838", date: "arXiv 2510.07838 (v2, Apr 2026; ACL 2026)",
     note: "Multi-turn conversations with an automated examiner (gpt-realtime), judged 1-5. Fast = the examiner may interrupt and backchannel; Slow = it waits for end of turn. TT = turn-taking, IF = instruction following.",
+    sources: { orig: {label: "FDB v2 paper", url: "https://arxiv.org/abs/2510.07838"},
+               jarvis: {label: "Jarvis (2610.23804)", url: "https://arxiv.org/abs/2610.23804", note: "one task score averaged over 300 task-pace pairs, all rows re-run under one judge"} },
     tables: [{
       groups: [["",2],["Daily",2],["Correction",2],["Entity tracking",2],["Safety",2]],
       cols: [["Model",0],["Pacing",0],["TT",1],["IF",1],["TT",1],["IF",1],["TT",1],["IF",1],["TT",1],["IF",1]],
@@ -110,18 +196,53 @@ const SECTIONS = [
        ["GPT-Realtime","Fast",3.74,3.81,4.20,4.06,3.72,3.30,4.51,4.13],
        ["Freeze-Omni","Slow",2.98,2.05,3.43,2.65,3.54,2.85,4.00,3.33],
        ["Moshi","Slow",3.86,2.98,4.07,3.19,4.24,3.31,4.22,3.62],
-       ["GPT-Realtime","Slow",3.97,4.02,3.84,3.94,4.19,3.77,4.27,4.39]]}]},
+       ["GPT-Realtime","Slow",3.97,4.02,3.84,3.94,4.19,3.77,4.27,4.39]]},
+     { caption: "Later report: one aggregate task score (Jarvis, 2610.23804). Not comparable with the per-task scores above.",
+      cols: [["Front model",0],["Harness",0],["Task score",1],["Reported in",0]], keyBy: 1,
+      rows: [
+       {n:"Venus-Audio", s:"jarvis", t:"rerun", v:["Native harness",3.09]},
+       {n:"Venus-Audio", s:"jarvis", t:"rerun", v:["QAA",2.57]},
+       {n:"Venus-Audio", s:"jarvis", t:"own", v:["Jarvis",3.36]},
+       {n:"MiniCPM-o 4.5", s:"jarvis", t:"rerun", v:["QAA",2.98]},
+       {n:"MiniCPM-o 4.5", s:"jarvis", t:"own", v:["Jarvis",3.28]},
+       {n:"VoiceChat-11B", s:"jarvis", t:"rerun", v:["QAA",2.44]},
+       {n:"VoiceChat-11B", s:"jarvis", t:"own", v:["Jarvis",2.84]},
+       {n:"MoshiRAG", s:"jarvis", t:"rerun", v:["Native retrieval",3.08]},
+       {n:"Gander", s:"jarvis", t:"rerun", v:["Native runtime",3.16]}]}]},
   { name: "Full-Duplex-Bench v3", url: "https://arxiv.org/abs/2604.04847", date: "arXiv 2604.04847 (v1, Apr 2026, work in progress)",
-    note: "Tool use by full-duplex voice agents under real disfluent speech.",
+    note: "Tool use by full-duplex voice agents under real disfluent speech. Papers that print the first four metrics in % are divided by 100.",
+    sources: {
+      orig:  {label: "FDB v3 paper", url: "https://arxiv.org/abs/2604.04847"},
+      febe:  {label: "Frontend-backend tool calls (2609.19334)", url: "https://arxiv.org/abs/2609.19334", note: "tool-selection accuracy instead of F1; baselines re-run from their text outputs; filler rates of systems judged without timing omitted"},
+      nemo:  {label: "NemotronLabs VoiceChat (2609.21967)", url: "https://arxiv.org/abs/2609.21967"},
+      jarvis:{label: "Jarvis (2610.23804)", url: "https://arxiv.org/abs/2610.23804", note: "provenance of other systems' numbers not stated"},
+      duopra:{label: "Duopra (2611.25773)", url: "https://arxiv.org/abs/2611.25773", note: "own rows re-run with a Qwen judge, mean of 3 seeds; other rows quoted from their papers"}
+    },
     tables: [{
-      cols: [["Model",0],["Tool sel.",1],["Arg acc.",1],["Resp. quality",1],["Pass@1",1],["Take-turn %",1],["Latency s",-1],["Interrupt %",-1],["Filler %",-1]],
+      cols: [["Model",0],["Tool sel.",1],["Arg acc.",1],["Resp. quality",1],["Pass@1",1],["Take-turn %",1],["Latency s",-1],["Interrupt %",-1],["Filler %",-1],["Reported in",0]],
       rows: [
        ["GPT-Realtime",0.876,0.680,0.792,0.600,96.0,6.89,13.5,16.9],
        ["Gemini Live 2.5",0.786,0.593,0.554,0.490,92.0,7.26,14.1,8.9],
        ["Gemini Live 3.1",0.817,0.588,0.718,0.540,78.0,4.25,19.2,31.7],
        ["Grok",0.797,0.542,0.617,0.430,94.0,6.65,25.5,44.3],
        ["Ultravox v0.7",0.794,0.513,0.510,0.410,96.0,8.40,47.9,88.0],
-       ["Cascaded (Whisper→GPT-4o→TTS)",0.803,0.562,0.600,0.450,100.0,10.12,33.0,26.9]]}]},
+       ["Cascaded (Whisper→GPT-4o→TTS)",0.803,0.562,0.600,0.450,100.0,10.12,33.0,26.9],
+       {n:"GPT-Realtime", s:"febe", t:"rerun", v:[0.887,0.716,0.747,0.610,95.0,null,13.5,12.1]},
+       {n:"GPT-Realtime-mini", s:"febe", t:"rerun", v:[0.774,0.582,0.620,0.510,93.0,null,14.2,17.2]},
+       {n:"Gemini-3.5 Flash", s:"febe", t:"rerun", v:[0.970,0.725,0.880,0.650,null,null,null,null]},
+       {n:"Ultravox v0.6 32B", s:"febe", t:"rerun", v:[0.843,0.522,0.710,0.450,null,null,null,null]},
+       {n:"Ultravox v0.6 8B", s:"febe", t:"rerun", v:[0.591,0.390,0.190,0.110,null,null,null,null]},
+       {n:"Venus-Audio", s:"jarvis", t:"reported", v:[0.850,0.542,null,0.480,null,null,null,null]},
+       {n:"Venus-Omni", s:"jarvis", t:"reported", v:[0.860,0.531,null,0.430,null,null,null,null]},
+       {n:"Gander", s:"jarvis", t:"reported", v:[0.759,0.503,0.490,0.400,100.0,null,8.0,51.6]},
+       {n:"DuplexAgent-RSI", s:"duopra", t:"reported", x:1, v:[0.974,0.570,null,0.470,null,null,null,null]},
+       {n:"RV-Audio (offline)", s:"duopra", t:"reported", x:1, v:[0.820,0.522,null,0.420,null,null,null,null]},
+       {n:"NemotronLabs VoiceChat", s:"nemo", t:"own", v:[0.825,0.422,null,0.330,null,null,null,null]},
+       {n:"Frontend-backend model, 30B + ext. ASR", s:"febe", t:"own", v:[0.746,0.528,0.540,0.440,100.0,null,54.0,84.8]},
+       {n:"Frontend-backend model, 235B + ext. ASR", s:"febe", t:"own", v:[0.717,0.552,0.670,0.480,100.0,null,51.0,83.3]},
+       {n:"Jarvis-Audio", s:"jarvis", t:"own", v:[0.927,0.783,0.850,0.690,100.0,null,7.0,20.4]},
+       {n:"Duopra (direct)", s:"duopra", t:"own", x:1, v:[0.767,0.562,0.663,0.477,null,null,null,null]},
+       {n:"Duopra (backend: DeepSeek)", s:"duopra", t:"own", x:1, v:[0.718,0.550,0.690,0.493,null,null,null,null]}]}]},
   { name: "HumDial-FDBench (ICASSP 2026 HumDial Challenge, Track II)", url: "https://github.com/ASLP-lab/HumDial-FDBench", date: "arXiv 2604.21406 (v2, Apr 2026)",
     note: "Interruption (Int.) and rejection of non-addressed speech (Rej.). Final = 0.4·Int + 0.4·Rej + 0.2·D-Sco. Its leaderboard is kept in the GitHub README.",
     tables: [{
@@ -226,31 +347,81 @@ const SECTIONS = [
 ];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const fmt = v => typeof v === "number" ? (Number.isInteger(v) && Math.abs(v) >= 1 ? v : v.toString()) : esc(v);
+const fmt = v => v === null || v === undefined ? "–" : (typeof v === "number" ? String(v) : esc(v));
+const KIND = { own: "own model", rerun: "re-run", reported: "quoted" };
 
-function renderTable(t) {
-  const cols = t.cols, rows = t.rows;
-  // best per column, within each group of rows sharing the groupBy column
-  const bucket = r => t.groupBy === undefined ? "" : r[t.groupBy];
+function renderTable(t, b) {
+  const cols = t.cols;
+  const withSrc = cols[cols.length - 1][0] === "Reported in";
+  const nData = cols.length - (withSrc ? 1 : 0);
+  const srcs = b.sources || { orig: { label: "original paper", url: b.url } };
+  const rows = t.rows.map(r => Array.isArray(r) ? { n: r[0], v: r.slice(1), s: "orig" } : { s: "orig", ...r });
+  // full label of each column, including its group
+  const colLabel = [];
+  if (t.groups) { let j = 0; for (const [g, n] of t.groups) for (let i = 0; i < n; i++, j++) colLabel[j] = (g ? g + " " : "") + cols[j][0]; }
+  else cols.forEach((c, j) => colLabel[j] = c[0]);
+  const cell = (r, j) => j === 0 ? r.n : r.v[j - 1];
+  const kc = t.keyBy !== undefined ? t.keyBy : t.groupBy;
+  const key = r => r.n.toLowerCase() + (kc === undefined ? "" : "|" + cell(r, kc));
+  const bucket = r => t.groupBy === undefined ? "" : cell(r, t.groupBy);
   const best = {};
   rows.forEach(r => cols.forEach(([, d], j) => {
-    if (!d || typeof r[j] !== "number") return;
+    const v = cell(r, j);
+    if (!d || typeof v !== "number") return;
     const k = bucket(r) + "|" + j;
-    if (best[k] === undefined || d * r[j] > d * best[k]) best[k] = r[j];
+    if (best[k] === undefined || d * v > d * best[k]) best[k] = v;
   }));
+  // conflicts: the same model has a different value for the same metric in another report
+  const byKey = {};
+  rows.forEach((r, i) => (byKey[key(r)] = byKey[key(r)] || []).push(i));
+  const differ = (a, c) => Math.abs(a - c) > Math.max(0.006, 0.01 * Math.max(Math.abs(a), Math.abs(c)));
+  const conflict = {}, conflictList = [];
+  for (const idx of Object.values(byKey)) {
+    if (idx.length < 2) continue;
+    for (let j = 1; j < nData; j++) {
+      const vals = idx.filter(i => typeof cell(rows[i], j) === "number");
+      if (vals.some(a => vals.some(c => differ(cell(rows[a], j), cell(rows[c], j))))) {
+        const desc = vals.map(i => `${cell(rows[i], j)} (${srcs[rows[i].s].label})`).join(" · ");
+        vals.forEach(i => conflict[i + "|" + j] = desc);
+        conflictList.push(`<b>${esc(rows[idx[0]].n)}</b>, ${esc(colLabel[j])}: ${esc(desc)}`);
+      }
+    }
+  }
   let h = t.caption ? `<h3>${esc(t.caption)}</h3>` : "";
   h += `<div class="scroll"><table><thead>`;
   if (t.groups) h += "<tr>" + t.groups.map(([g, n]) => `<th class="grp" colspan="${n}">${esc(g)}</th>`).join("") + "</tr>";
   h += "<tr>" + cols.map(([c, d]) => `<th>${esc(c)}${d ? ` <span class="dir">${d > 0 ? "↑" : "↓"}</span>` : ""}</th>`).join("") + "</tr></thead><tbody>";
-  rows.forEach(r => {
-    h += "<tr>" + r.map((v, j) => {
-      const isBest = cols[j][1] && typeof v === "number" && v === best[bucket(r) + "|" + j];
-      const cls = isBest ? "best" : (typeof v === "string" && j > 0 ? "cat" : "");
-      return `<td class="${cls}">${fmt(v)}</td>`;
-    }).join("") + "</tr>";
+  rows.forEach((r, i) => {
+    h += `<tr class="${r.s === "orig" ? "" : "later"}">`;
+    for (let j = 0; j < nData; j++) {
+      const v = cell(r, j);
+      if (j === 0) {
+        h += `<td>${esc(v)}${r.t === "own" ? ' <span class="tag ours">own</span>' : ""}${r.x ? '<sup title="transcribed from a machine-extracted copy of the table">†</sup>' : ""}</td>`;
+        continue;
+      }
+      const cls = [];
+      if (cols[j][1] && typeof v === "number" && v === best[bucket(r) + "|" + j]) cls.push("best");
+      if (typeof v === "string") cls.push("cat");
+      const c = conflict[i + "|" + j];
+      if (c) cls.push("conf");
+      h += `<td class="${cls.join(" ")}"${c ? ` title="${esc("Reported values: " + c)}"` : ""}>${fmt(v)}${c ? '<span class="warn">⚠</span>' : ""}</td>`;
+    }
+    if (withSrc) {
+      const s = srcs[r.s];
+      h += `<td class="cat src">${s.url ? `<a href="${s.url}">${esc(s.label)}</a>` : esc(s.label)}${r.t && KIND[r.t] && r.t !== "own" ? ` <span class="tag">${KIND[r.t]}</span>` : ""}</td>`;
+    }
+    h += "</tr>";
   });
   if (t.footer) h += "<tr>" + t.footer.map((v, j) => `<td class="cat">${j ? fmt(v) : `<i>${esc(v)}</i>`}</td>`).join("") + "</tr>";
-  return h + "</tbody></table></div>";
+  h += "</tbody></table></div>";
+  if (conflictList.length) h += `<details class="conflicts"><summary>⚠ ${conflictList.length} conflicting values: the same model is reported with different numbers in different papers</summary><ul>${conflictList.map(x => `<li>${x}</li>`).join("")}</ul></details>`;
+  return h;
+}
+
+function renderSources(b) {
+  if (!b.sources) return "";
+  const notes = Object.values(b.sources).filter(s => s.note).map(s => `<li><a href="${s.url}">${esc(s.label)}</a>: ${esc(s.note)}</li>`);
+  return notes.length ? `<ul class="note srcnotes">${notes.join("")}</ul>` : "";
 }
 
 const nav = document.getElementById("nav"), content = document.getElementById("content");
@@ -272,7 +443,7 @@ for (const s of SECTIONS) {
   for (const b of s.benches) {
     h += `<h3>${b.url ? `<a href="${b.url}">${esc(b.name)}</a>` : esc(b.name)}</h3>`;
     h += `<p class="note">${b.ours ? '<span class="tag ours">ours</span>' : ""}<span class="tag">${esc(b.date)}</span>${esc(b.note)}</p>`;
-    h += b.tables.map(renderTable).join("");
+    h += b.tables.map(t => renderTable(t, b)).join("") + renderSources(b);
     if (b.legend) h += `<p class="note">${esc(b.legend)}</p>`;
   }
   content.insertAdjacentHTML("beforeend", h);
