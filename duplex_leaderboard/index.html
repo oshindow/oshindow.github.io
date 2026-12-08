@@ -19,19 +19,22 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 "
 .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
 h1, h2, h3 { font-family: "Iowan Old Style BT", Georgia, serif; font-weight: 700; line-height: 1.25; }
 h1 { font-size: 34px; margin: 0 0 6px; }
-h2 { font-size: 25px; margin: 48px 0 6px; padding-top: 8px; border-top: 2px solid var(--ink); }
+h2 { font-size: 25px; margin: 4px 0 6px; }
 h3 { font-size: 19px; margin: 30px 0 4px; }
 a { color: var(--coral); }
 .sub { color: var(--muted); margin: 0 0 18px; }
 .note { color: var(--muted); font-size: 13.5px; margin: 4px 0 10px; }
 .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; margin-right: 6px; background: #edf2ef; color: var(--sage-dark); font-weight: 500; }
 .tag.ours { background: #f6ebe8; color: var(--coral); }
-nav.grid { display: grid; grid-template-columns: 140px 1fr 1fr; gap: 6px; margin: 20px 0 8px; font-size: 14px; }
-nav.grid div { padding: 8px 10px; border-radius: 6px; }
-nav.grid .h { font-weight: 700; color: var(--muted); }
-nav.grid .c { background: #fff; border: 1px solid var(--line); }
-nav.grid .c a { display: block; text-decoration: none; }
-nav.grid .c span { color: var(--muted); font-size: 12.5px; }
+nav.tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; margin: 20px 0 4px; border-bottom: 2px solid var(--ink); }
+nav.tabs button { flex: 0 0 auto; text-align: left; font: inherit; cursor: pointer; background: #fff; color: var(--ink);
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; line-height: 1.3; }
+nav.tabs button b { display: block; font-size: 14px; font-weight: 600; }
+nav.tabs button span { display: block; font-size: 11.5px; color: var(--muted); }
+nav.tabs button:hover { border-color: var(--sage); }
+nav.tabs button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+nav.tabs button.on span { color: #c9d4ce; }
+.crumb { color: var(--muted); font-size: 13px; margin: 24px 0 0; }
 .scroll { overflow-x: auto; margin: 8px 0 4px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
@@ -68,7 +71,8 @@ taken from a third paper). The best value per column is highlighted across all r
 between papers. <span class="warn">⚠</span> marks a model whose value for that metric differs between reports (hover to see all
 values). <sup>†</sup> marks rows transcribed from a machine-extracted copy of the paper's table; check the paper before citing them. Last updated <span id="updated">2026-12-08</span>.</p>
 
-<nav class="grid" id="nav"></nav>
+<nav class="tabs" id="nav"></nav>
+<p class="note" id="missing"></p>
 <p class="note">Half duplex: the model hears a complete turn, then answers (turn-based, or a non-streaming model on pre-cut clips).
 Full duplex: the model listens and speaks on a continuous stream and decides itself when to start, yield or stay silent.
 Reactive: the model answers when it is addressed. Proactive: the model decides on its own whether there is something worth saying.</p>
@@ -425,29 +429,33 @@ function renderSources(b) {
 }
 
 const nav = document.getElementById("nav"), content = document.getElementById("content");
-nav.innerHTML = `<div class="h"></div><div class="h">Half duplex</div><div class="h">Full duplex</div>`;
-for (const init of ["Reactive", "Proactive"]) for (const parties of ["1-on-1", "Multi-party"]) {
-  nav.innerHTML += `<div class="h">${init}<br>${parties}</div>` + ["Half duplex", "Full duplex"].map(dx => {
-    const s = SECTIONS.find(x => x.init === init && x.parties === parties && x.duplex === dx);
-    const names = s.benches.map(b => b.name.split(" (")[0].split(",")[0]);
-    return `<div class="c"><a href="#${s.id}">${names.length ? esc(names.join(", ")) : "—"}</a>${names.length ? "" : "<span>no results collected yet</span>"}</div>`;
-  }).join("");
+const ABBR = { "Half duplex": "half duplex", "Full duplex": "full duplex" };
+const BOARDS = [];
+for (const s of SECTIONS) for (const b of s.benches) BOARDS.push({ s, b, short: b.name.split(" (")[0].split(",")[0] });
+for (const x of BOARDS) {
+  if (BOARDS.filter(y => y.short === x.short).length > 1) x.label = `${x.short} · ${ABBR[x.s.duplex]}`;
+  else x.label = x.short;
+  x.id = x.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
+nav.innerHTML = BOARDS.map(x => `<button data-id="${x.id}"><b>${esc(x.label)}</b><span>${x.s.init} · ${x.s.parties} · ${ABBR[x.s.duplex]}</span></button>`).join("");
+const missing = SECTIONS.filter(s => !s.benches.length).map(s => `${s.init} · ${s.parties} · ${ABBR[s.duplex]}`);
+document.getElementById("missing").textContent = missing.length ? "No results collected yet for: " + missing.join("; ") + "." : "";
 
-let lastInit = "";
-for (const s of SECTIONS) {
-  let h = "";
-  if (s.init !== lastInit) { h += `<h2>${s.init}</h2>`; lastInit = s.init; }
-  h += `<h3 id="${s.id}" style="font-size:21px;margin-top:34px">${s.parties} · ${s.duplex}</h3>`;
-  if (!s.benches.length) h += `<div class="empty">No results collected yet for this setting.</div>`;
-  for (const b of s.benches) {
-    h += `<h3>${b.url ? `<a href="${b.url}">${esc(b.name)}</a>` : esc(b.name)}</h3>`;
-    h += `<p class="note">${b.ours ? '<span class="tag ours">ours</span>' : ""}<span class="tag">${esc(b.date)}</span>${esc(b.note)}</p>`;
-    h += b.tables.map(t => renderTable(t, b)).join("") + renderSources(b);
-    if (b.legend) h += `<p class="note">${esc(b.legend)}</p>`;
-  }
-  content.insertAdjacentHTML("beforeend", h);
+function show(id) {
+  const x = BOARDS.find(y => y.id === id) || BOARDS[0];
+  const b = x.b;
+  let h = `<p class="crumb">${x.s.init} · ${x.s.parties} · ${x.s.duplex}</p>`;
+  h += `<h2>${b.url ? `<a href="${b.url}">${esc(b.name)}</a>` : esc(b.name)}</h2>`;
+  h += `<p class="note">${b.ours ? '<span class="tag ours">ours</span>' : ""}<span class="tag">${esc(b.date)}</span>${esc(b.note)}</p>`;
+  h += b.tables.map(t => renderTable(t, b)).join("") + renderSources(b);
+  if (b.legend) h += `<p class="note">${esc(b.legend)}</p>`;
+  content.innerHTML = h;
+  nav.querySelectorAll("button").forEach(el => el.classList.toggle("on", el.dataset.id === x.id));
+  if (location.hash.slice(1) !== x.id) history.replaceState(null, "", "#" + x.id);
 }
+nav.addEventListener("click", e => { const el = e.target.closest("button"); if (el) show(el.dataset.id); });
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+show(location.hash.slice(1));
 </script>
 </body>
 </html>
