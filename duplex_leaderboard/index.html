@@ -45,6 +45,14 @@ tr { background: #fff; }
 td.best { background: var(--best); font-weight: 700; }
 td.cat { text-align: left; color: var(--muted); }
 .dir { color: var(--muted); font-weight: 400; }
+.sortbar { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.sortbar select, .sortbar button { font: inherit; font-size: 13px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+.sortbar button { cursor: pointer; }
+.sortbar button:disabled { color: #aab5af; cursor: default; }
+.sortbar .hint { font-size: 12px; }
+th.sortable { cursor: pointer; }
+th.sortable:hover { background: #e8eeea; }
+th.sorted { background: #e1e9e4; }
 tr.later td:first-child { padding-left: 18px; }
 td.src { font-size: 12.5px; }
 td.conf { background: #fbeee9; }
@@ -250,7 +258,7 @@ const SECTIONS = [
   { name: "HumDial-FDBench (ICASSP 2026 HumDial Challenge, Track II)", url: "https://github.com/ASLP-lab/HumDial-FDBench", date: "arXiv 2604.21406 (v2, Apr 2026)",
     note: "Interruption (Int.) and rejection of non-addressed speech (Rej.). Final = 0.4·Int + 0.4·Rej + 0.2·D-Sco. Its leaderboard is kept in the GitHub README.",
     tables: [{
-      cols: [["System",0],["Int.",1],["Rej.",1],["Delay s",-1],["D-Sco.",1],["Final",1]],
+      cols: [["System",0],["Int.",1],["Rej.",1],["Delay s",-1],["D-Sco.",1],["Final",1]], total: 5,
       rows: [
        ["Cookie asr (team)",79.3,72.2,1.260,79.9,76.6],
        ["Badcat (team)",89.7,57.8,1.632,72.6,73.5],
@@ -298,7 +306,7 @@ const SECTIONS = [
   { name: "MultiTalkBench", url: "https://arxiv.org/abs/2609.36903", date: "arXiv 2609.36903 (v1, Sep 2026)",
     note: "Long (avg. 32.6 min) multi-party bilingual meetings, 0-100 scale. Selected dimensions; Moshi-MTB is the paper's own model.",
     tables: [{
-      cols: [["Model",0],["General",1],["Multi-Party IQ",1],["Speaker tracking",1],["Group awareness",1],["Noise resistance",1],["Participation",1],["EN",1],["ZH",1],["Final",1]],
+      cols: [["Model",0],["General",1],["Multi-Party IQ",1],["Speaker tracking",1],["Group awareness",1],["Noise resistance",1],["Participation",1],["EN",1],["ZH",1],["Final",1]], total: 9,
       rows: [
        ["Moshi-MTB (paper's model)",18.73,8.56,14.56,15.80,12.77,91.94,10.87,16.27,13.15],
        ["MiniCPM-o 4.5",16.35,9.00,13.60,14.40,8.23,37.10,7.25,16.23,11.05],
@@ -331,7 +339,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 const fmt = v => v === null || v === undefined ? "–" : (typeof v === "number" ? String(v) : esc(v));
 const KIND = { own: "own model", rerun: "re-run", reported: "quoted" };
 
-function renderTable(t, b) {
+const SORT = {};
+function renderTable(t, b, sk) {
   const cols = t.cols;
   const withSrc = cols[cols.length - 1][0] === "Reported in";
   const nData = cols.length - (withSrc ? 1 : 0);
@@ -368,11 +377,52 @@ function renderTable(t, b) {
       }
     }
   }
+  // ---- sorting ----
+  const st = SORT[sk] || { col: "default", dir: 1 };
+  const numCols = [];
+  for (let j = 1; j < nData; j++) if (rows.some(r => typeof cell(r, j) === "number")) numCols.push(j);
+  let score = null, rankCol = false;
+  if (st.col === "overall" && t.total !== undefined) score = rows.map(r => cell(r, t.total));
+  else if (st.col === "overall") {
+    // average rank over every ranked metric the row reports, within its group (1 = best)
+    rankCol = true;
+    const acc = rows.map(() => []);
+    for (const j of numCols) {
+      const d = cols[j][1]; if (!d) continue;
+      const byB = {};
+      rows.forEach((r, i) => { if (typeof cell(r, j) === "number") (byB[bucket(r)] = byB[bucket(r)] || []).push(i); });
+      for (const idx of Object.values(byB)) {
+        if (idx.length < 2) continue;
+        idx.sort((a, c) => d * (cell(rows[c], j) - cell(rows[a], j)));
+        for (let p = 0; p < idx.length;) {
+          let q = p; while (q + 1 < idx.length && cell(rows[idx[q + 1]], j) === cell(rows[idx[p]], j)) q++;
+          for (let k = p; k <= q; k++) acc[idx[k]].push((p + q) / 2 + 1);
+          p = q + 1;
+        }
+      }
+    }
+    score = acc.map(a => a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : null);
+  } else if (typeof st.col === "number") score = rows.map(r => typeof cell(r, st.col) === "number" ? cell(r, st.col) : null);
+  const firstOfBucket = {};
+  rows.forEach((r, i) => { if (!(bucket(r) in firstOfBucket)) firstOfBucket[bucket(r)] = i; });
+  const order = rows.map((_, i) => i);
+  if (score) order.sort((a, c) =>
+    (firstOfBucket[bucket(rows[a])] - firstOfBucket[bucket(rows[c])]) ||
+    ((score[a] === null) - (score[c] === null)) ||
+    (score[a] !== null && score[c] !== null ? st.dir * (score[a] - score[c]) : 0) || a - c);
+  const opt = (v, label) => `<option value="${v}"${String(st.col) === String(v) ? " selected" : ""}>${esc(label)}</option>`;
   let h = t.caption ? `<h3>${esc(t.caption)}</h3>` : "";
+  h += `<div class="sortbar" data-sk="${sk}">Sort by <select>` + opt("default", "Paper order") +
+    opt("overall", t.total !== undefined ? `Total score (${cols[t.total][0]})` : "Overall: average rank across metrics (1 = best)") +
+    numCols.map(j => opt(j, colLabel[j] + (cols[j][1] ? (cols[j][1] > 0 ? " ↑" : " ↓") : ""))).join("") +
+    `</select><button class="dirbtn" ${score ? "" : "disabled"}>${st.dir > 0 ? "Low → High" : "High → Low"}</button>` +
+    (t.groupBy !== undefined && score ? `<span class="hint">sorted within each ${esc(cols[t.groupBy][0].toLowerCase())}</span>` : "") +
+    (rankCol ? `<span class="hint">mean of the row's rank on each metric it reports; rows that report few metrics can rank high</span>` : "") + `</div>`;
   h += `<div class="scroll"><table><thead>`;
-  if (t.groups) h += "<tr>" + t.groups.map(([g, n]) => `<th class="grp" colspan="${n}">${esc(g)}</th>`).join("") + "</tr>";
-  h += "<tr>" + cols.map(([c, d]) => `<th>${esc(c)}${d ? ` <span class="dir">${d > 0 ? "↑" : "↓"}</span>` : ""}</th>`).join("") + "</tr></thead><tbody>";
-  rows.forEach((r, i) => {
+  if (t.groups) h += "<tr>" + t.groups.map(([g, n]) => `<th class="grp" colspan="${n}">${esc(g)}</th>`).join("") + (rankCol ? "<th class=\"grp\"></th>" : "") + "</tr>";
+  h += "<tr>" + cols.map(([c, d], j) => `<th${numCols.includes(j) ? ` class="sortable${st.col === j ? " sorted" : ""}" data-j="${j}"` : ""}>${esc(c)}${d ? ` <span class="dir">${d > 0 ? "↑" : "↓"}</span>` : ""}${st.col === j ? (st.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") +
+    (rankCol ? `<th class="sorted">Avg rank <span class="dir">↓</span>${st.dir > 0 ? " ▲" : " ▼"}</th>` : "") + "</tr></thead><tbody>";
+  order.forEach(i => { const r = rows[i];
     h += `<tr class="${r.s === "orig" ? "" : "later"}">`;
     for (let j = 0; j < nData; j++) {
       const v = cell(r, j);
@@ -391,9 +441,10 @@ function renderTable(t, b) {
       const s = srcs[r.s];
       h += `<td class="cat src">${s.url ? `<a href="${s.url}">${esc(s.label)}</a>` : esc(s.label)}${r.t && KIND[r.t] && r.t !== "own" ? ` <span class="tag">${KIND[r.t]}</span>` : ""}</td>`;
     }
+    if (rankCol) h += `<td>${fmt(score[i])}</td>`;
     h += "</tr>";
   });
-  if (t.footer) h += "<tr>" + t.footer.map((v, j) => `<td class="cat">${j ? fmt(v) : `<i>${esc(v)}</i>`}</td>`).join("") + "</tr>";
+  if (t.footer) h += "<tr>" + t.footer.map((v, j) => `<td class="cat">${j ? fmt(v) : `<i>${esc(v)}</i>`}</td>`).join("") + (rankCol ? "<td></td>" : "") + "</tr>";
   h += "</tbody></table></div>";
   if (conflictList.length) h += `<details class="conflicts"><summary>⚠ ${conflictList.length} conflicting values: the same model is reported with different numbers in different papers</summary><ul>${conflictList.map(x => `<li>${x}</li>`).join("")}</ul></details>`;
   return h;
@@ -418,18 +469,36 @@ nav.innerHTML = BOARDS.map(x => `<button data-id="${x.id}"><b>${esc(x.label)}</b
 const missing = SECTIONS.filter(s => !s.benches.length).map(s => `${s.init} · ${s.parties} · ${ABBR[s.duplex]}`);
 document.getElementById("missing").textContent = missing.length ? "No results collected yet for: " + missing.join("; ") + "." : "";
 
+let current = null;
 function show(id) {
   const x = BOARDS.find(y => y.id === id) || BOARDS[0];
   const b = x.b;
+  current = x.id;
   let h = `<p class="crumb">${x.s.init} · ${x.s.parties} · ${x.s.duplex}</p>`;
   h += `<h2>${b.url ? `<a href="${b.url}">${esc(b.name)}</a>` : esc(b.name)}</h2>`;
   h += `<p class="note">${b.ours ? '<span class="tag ours">ours</span>' : ""}<span class="tag">${esc(b.date)}</span>${esc(b.note)}</p>`;
-  h += b.tables.map(t => renderTable(t, b)).join("") + renderSources(b);
+  h += b.tables.map((t, ti) => renderTable(t, b, x.id + "|" + ti)).join("") + renderSources(b);
   if (b.legend) h += `<p class="note">${esc(b.legend)}</p>`;
   content.innerHTML = h;
   nav.querySelectorAll("button").forEach(el => el.classList.toggle("on", el.dataset.id === x.id));
   if (location.hash.slice(1) !== x.id) history.replaceState(null, "", "#" + x.id);
 }
+content.addEventListener("change", e => {
+  const bar = e.target.closest(".sortbar"); if (!bar || e.target.tagName !== "SELECT") return;
+  const v = e.target.value, st = SORT[bar.dataset.sk] || { dir: 1 };
+  SORT[bar.dataset.sk] = { col: v === "default" || v === "overall" ? v : +v, dir: st.dir };
+  show(current);
+});
+content.addEventListener("click", e => {
+  const btn = e.target.closest(".dirbtn");
+  if (btn) { const sk = btn.closest(".sortbar").dataset.sk, st = SORT[sk] || { col: "default", dir: 1 }; SORT[sk] = { col: st.col, dir: -st.dir }; show(current); return; }
+  const th = e.target.closest("th[data-j]");
+  if (th) {
+    const sk = th.closest(".scroll").previousElementSibling.dataset.sk, j = +th.dataset.j, st = SORT[sk];
+    SORT[sk] = { col: j, dir: st && st.col === j ? -st.dir : 1 };
+    show(current);
+  }
+});
 nav.addEventListener("click", e => { const el = e.target.closest("button"); if (el) show(el.dataset.id); });
 window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 show(location.hash.slice(1));
